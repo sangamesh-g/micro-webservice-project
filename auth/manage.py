@@ -4,6 +4,11 @@ import os
 import sys
 
 
+os.environ.setdefault(
+    "DJANGO_SETTINGS_MODULE",
+    "auth.settings.production"
+)
+
 def main():
     """Run administrative tasks."""
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'auth.settings')
