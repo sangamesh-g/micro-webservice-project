@@ -6,7 +6,7 @@ import sys
 
 os.environ.setdefault(
     "DJANGO_SETTINGS_MODULE",
-    "auth.settings.production"
+    "auth.settings.local"#for production use "auth.settings.production"
 )
 
 def main():
