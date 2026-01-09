@@ -6,12 +6,12 @@ import sys
 
 os.environ.setdefault(
     "DJANGO_SETTINGS_MODULE",
-    "auth.settings.local"#for production use "auth.settings.production"
+    "auth_service.settings.local"#for production use "auth_service.settings.production"
 )
 
 def main():
     """Run administrative tasks."""
-    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'auth.settings')
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'auth_service.settings.local')
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:
