@@ -57,3 +57,20 @@ auth_service/
 │   └── prod.py
 │
 └── manage.py
+
+
+user/
+├── models.py
+django internally does this
+import user.models
+
+
+user/
+├── models/
+│   ├── __init__.py
+│   ├── user.py
+│   └── role.py
+means : import user/models/__init__.py
+django internally does this
+import user.models
+
