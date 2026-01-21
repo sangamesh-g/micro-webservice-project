@@ -6,3 +6,54 @@ CommandError: You must set settings.ALLOWED_HOSTS if DEBUG is False.
 "config.settings.production" → Django uses production settings
 Controls DEBUG, ALLOWED_HOSTS, database, security, etc.
 
+***Auth Service owns:***
+User model
+Authentication
+Authorization
+Tokens
+Sessions
+Permissions
+Inter-service identity verification
+***Auth Service must NOT own:***
+Business logic
+Courses
+Blogs
+Payments
+Workspaces
+etc...
+
+auth_service/
+│
+├── apps/
+│   └── user/
+│       ├── models/
+│       │   ├── user.py
+│       │   ├── role.py
+│       │   └── permission.py
+│       ├── serializers/
+│       │   ├── login.py
+│       │   ├── register.py
+│       │   └── user.py
+│       ├── views/
+│       │   ├── auth.py
+│       │   └── profile.py
+│       ├── services/
+│       │   ├── token_service.py
+│       │   └── auth_service.py
+│       ├── urls.py
+│       └── admin.py
+│
+├── common/
+│   ├── authentication/
+│   │   └── jwt.py
+│   ├── permissions/
+│   │   └── service_permission.py
+│   ├── exceptions.py
+│   └── responses.py
+│
+├── settings/
+│   ├── base.py
+│   ├── dev.py
+│   └── prod.py
+│
+└── manage.py
