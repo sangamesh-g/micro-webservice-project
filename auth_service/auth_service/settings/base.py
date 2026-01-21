@@ -125,6 +125,10 @@ USE_TZ = True
 STATIC_URL = 'static/'
 
 AUTH_USER_MODEL = 'users.User'#THIS IS CORRECT
+
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+]
 # python manage.py shell
 #from django.contrib.auth import get_user_model
 # get_user_model()
