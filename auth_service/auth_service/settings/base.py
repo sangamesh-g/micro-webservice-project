@@ -124,7 +124,7 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
-AUTH_USER_MODEL = 'users.User'#THIS IS CORRECT
+AUTH_USER_MODEL = 'users.User'#THIS should be there to seperate user details from default django user model,if not written then it will use default user model of django in Authentication and Authorization admin panel
 
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",

@@ -2,13 +2,32 @@ from django.contrib.auth.base_user import BaseUserManager
 
 
 """
-Auth models are not just data → they define identity and security rules.
-models.py defines structure, not how users are created safely.
-UserManager defines creation semantics (password hashing, normalization, superuser rules).
-Django cannot infer auth rules automatically when you override User.
-createsuperuser, login, and JWT depend on the manager, not the model.
-Separating manager.py keeps security logic isolated, testable, and auditable.
-This is mandatory when using AbstractBaseUser — not a style choice.
+Case 1️⃣: Why use models/ folder + manager.py
+Use this when:
+You have a custom User (AbstractBaseUser)
+You care about auth correctness & security
+You’re building microservices / production systems
+Reasons (few words):
+Separates data structure from creation rules
+Required for Django auth (get_by_natural_key)
+Ensures password hashing
+Enables createsuperuser
+Scales cleanly as models grow
+Industry-standard for auth systems
+Mental note:
+Auth ≠ CRUD → needs a manager
+Case 2️⃣: Why NOT use models/ folder + manager.py
+Only acceptable when:
+Simple CRUD app
+No custom auth
+Using Django’s default User
+Prototyping / throwaway project
+Reasons (few words):
+Fewer files
+Faster to write
+No auth complexity
+Risk:
+Breaks immediately if auth becomes custom
 """
 class UserManager(BaseUserManager):
     def create_user(self, email, password=None, **extra_fields):
