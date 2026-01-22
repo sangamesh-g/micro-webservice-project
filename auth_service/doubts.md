@@ -1,12 +1,13 @@
-CommandError: You must set settings.ALLOWED_HOSTS if DEBUG is False.
+'CommandError: You must set settings.ALLOWED_HOSTS if DEBUG is False.
 =>os.environ.setdefault(
     "DJANGO_SETTINGS_MODULE",
     "config.settings.production"
 )(also in production.py,debug=False)
 "config.settings.production" → Django uses production settings
 Controls DEBUG, ALLOWED_HOSTS, database, security, etc.
+'
 
-***Auth Service owns:***
+#### ***Auth Service owns:***
 User model
 Authentication
 Authorization
@@ -14,14 +15,14 @@ Tokens
 Sessions
 Permissions
 Inter-service identity verification
-***Auth Service must NOT own:***
+#### ***Auth Service must NOT own:***
 Business logic
 Courses
 Blogs
 Payments
 Workspaces
 etc...
-
+'
 auth_service/
 │
 ├── apps/
@@ -57,14 +58,14 @@ auth_service/
 │   └── prod.py
 │
 └── manage.py
+'
 
-
-user/
+'user/
 ├── models.py
 django internally does this
 import user.models
-
-
+'
+'
 user/
 ├── models/
 │   ├── __init__.py
@@ -73,10 +74,10 @@ user/
 means : import user/models/__init__.py
 django internally does this
 import user.models
+'
 
 
-
-****JWT Authentication****
+#### ***JWT Authentication***
 JWT is a compact, stateless, cryptographically signed token format used to securely transmit claims between parties, most commonly for authentication and authorization in distributed systems.
 -Stateless authentication
 -Horizontal scaling (no shared session store)
@@ -86,7 +87,7 @@ A JWT is a self-contained proof that “someone authenticated, at some time, wit
 
 A JWT has 3 Base64URL-encoded parts, joined by dots:=>"header.payload.signature"
 
-**Header**
+# **Header**
 Describes how the token is signed.
 
 {
@@ -94,7 +95,7 @@ Describes how the token is signed.
   "typ": "JWT"
 }
 
-**Payload**
+# **Payload**
 This is not encrypted — only signed.
 {
   "user_id": "c2b1a3f4-9c1d-4b78-b9d1-abc123",
@@ -104,7 +105,7 @@ This is not encrypted — only signed.
   "iat": 1699990000
 }
 
-**Signature**
+# **Signature**
 This is what makes JWT trustworthy.
 SIGN(
   base64(header) + "." + base64(payload),
