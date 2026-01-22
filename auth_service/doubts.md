@@ -74,3 +74,41 @@ means : import user/models/__init__.py
 django internally does this
 import user.models
 
+
+
+****JWT Authentication****
+JWT is a compact, stateless, cryptographically signed token format used to securely transmit claims between parties, most commonly for authentication and authorization in distributed systems.
+-Stateless authentication
+-Horizontal scaling (no shared session store)
+-Service-to-service auth in microservices
+At its core:
+A JWT is a self-contained proof that “someone authenticated, at some time, with these attributes, and the issuer vouches for it.”
+
+A JWT has 3 Base64URL-encoded parts, joined by dots:=>"header.payload.signature"
+
+**Header**
+Describes how the token is signed.
+
+{
+  "alg": "HS256",#RS256
+  "typ": "JWT"
+}
+
+**Payload**
+This is not encrypted — only signed.
+{
+  "user_id": "c2b1a3f4-9c1d-4b78-b9d1-abc123",
+  "email": "user@example.com",
+  "is_staff": false,
+  "exp": 1700000000,
+  "iat": 1699990000
+}
+
+**Signature**
+This is what makes JWT trustworthy.
+SIGN(
+  base64(header) + "." + base64(payload),
+  secret_or_private_key
+)
+
+

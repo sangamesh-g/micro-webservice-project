@@ -132,3 +132,43 @@ AUTHENTICATION_BACKENDS = [
 # python manage.py shell
 #from django.contrib.auth import get_user_model
 # get_user_model()
+
+
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+with open(BASE_DIR / "keys/private.pem") as f:
+    PRIVATE_KEY = f.read()
+
+with open(BASE_DIR / "keys/public.pem") as f:
+    PUBLIC_KEY = f.read()
+
+print(PRIVATE_KEY)
+print(PUBLIC_KEY)
+#run this file once to see if keys are printed correctly
+
+from datetime import timedelta
+
+SIMPLE_JWT = {
+    "ALGORITHM": "RS256",
+
+    "SIGNING_KEY": PRIVATE_KEY,
+    "VERIFYING_KEY": PUBLIC_KEY,
+
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "USER_ID_FIELD": "id",
+    "USER_ID_CLAIM": "user_id",
+}
+
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ),
+}
+
+
