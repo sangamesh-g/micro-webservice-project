@@ -1,6 +1,14 @@
 <pre>
  openssl genrsa -out private.pem 2048
  openssl rsa -in private.pem -pubout -out public.pem
+
+ <hr>
+
+ JWT_PRIVATE_KEY="-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQ...\n-----END RSA PRIVATE KEY-----"
+JWT_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkq...\n-----END PUBLIC KEY-----"
+
+
+<b>like this can store in env</b>
 </pre>
 run these commands in command prompt(not in powershell)<br>
 
