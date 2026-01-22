@@ -59,7 +59,7 @@ No session created."
 
 <hr>
 
-##### JWT (RS256)
+##### JWT (access token and refresh token)
 
 ### JWT Structure
 
@@ -114,4 +114,236 @@ Header DOES NOT change when
 <hr>
 summary:
 JWT header contains signing metadata, is readable but immutable, shared across tokens, and used only to guide verification — never authorization.
+</pre>
+
+
+#### JWT PAYLOAD (Base64URL encoded JSON)
+
+<pre>
+->It contains claims
+->It is Base64URL-encoded JSON
+->It is NOT encrypted
+->It is cryptographically protected by the signature
+->Payload is readable by anyone but trustable only after signature verification.
+
+<hr>
+
+What information payload includes
+
+Claim	Meaning	    Purpose
+sub	    Subject     (user id)	Identifies the user
+iat	    Issued At	When this token was created
+exp	    Expiry	    Hard expiry time
+nbf 	Not Before	Token valid after this time
+iss	    Issuer	    Who issued the token
+aud	    Audience	Which service can accept it
+jti	    JWT ID	    Unique token identifier
+
+=>A JWT payload can legally include many other claims, but only some are recommended and some are dangerous.(not only these but there could be written many fields)
+
+{
+  "sub": "user-123",
+  "iat": 1737465600,
+  "exp": 1737466500,
+  "iss": "auth-service",
+  "aud": "orders-service",
+  "jti": "uuid"
+}
+
+<hr>
+
+<b>Decoding ≠ verification</b>
+Decoding only shows data.
+Verification proves the data is authentic and untampered.
+
+<hr>
+
+<b>How payload is protected(while signing or creating token)</b>
+signature = Sign(
+  SHA256(base64url(header) + "." + base64url(payload)),
+  private_key
+)
+
+<hr>
+
+<b>When payload is SAME</b>
+Payload is byte-for-byte identical only if:
+=>Same user (sub)
+=>Same iat
+=>Same exp
+=>Same claims
+=>Same order & values
+This usually happens only if the same token is reissued intentionally.
+
+<hr>
+
+<b>When payload is DIFFERENT (most cases)</b>
+
+=>Payload changes when any claim changes.
+=>Common reasons:
+=>Different user
+=>New login
+=>Token refresh
+=>Token reissue
+=>Role change
+=>Different audience
+➡ Payload differs
+➡ Signature differs
+
+<hr>
+
+
+<b>How other services use payload</b>
+1. Verify signature (public key)
+2. Validate payload claims:
+   - exp
+   - iss
+   - aud
+3. Use payload for authorization
+
+
+<hr>
+
+<b>summary</b>
+JWT payload contains user and token claims, is Base64-encoded and readable, protected by signature, changes on refresh due to time-based claims, and is trusted only after verification.
+
+</pre>
+<hr>
+
+#### JWT Signature – Complete Notes (RS256)
+
+<pre>
+
+<b>What is a JWT Signature?</b>
+A JWT signature is a cryptographic proof that:
+=>The token was issued by a trusted authority (auth service)
+=>The token content (header + payload) has not been modified
+=>cant be decoded.
+The signature does not contain user data, does not encrypt anything, and cannot be decoded into readable information.
+
+<hr>
+
+What it does NOT include
+->User ID
+->Email
+->Password
+->Roles
+->iat, exp, jti
+Any readable information
+
+<hr>
+
+What it actually includes
+
+The signature is created from:
+base64url(header) + "." + base64url(payload)
+
+<br>
+
+signature = RSA_sign(
+  SHA256(header.payload),
+  private_key
+)
+
+<hr>
+
+What Happens If Header or Payload Changes?
+
+Any change in even one bit of:
+===>>header OR
+===>>payload
+
+causes ==>> new hash → new signature
+
+
+Change	              Signature
+Header   changes	❌ Different
+Payload changes	    ❌ Different
+Private key changes	❌ Different
+Nothing changes	    ✅ Same
+
+<hr>
+
+When Can Two Signatures Be the Same?
+Only if ALL are identical:
+===>>Same Header
+===>>Same Payload
+===>>Same Private Key
+
+This is rare and not recommended in production.
+
+<hr>
+
+Signature Behavior During Refresh Token Flow
+
+Access token refresh:
+Refresh token is used
+New access token is issued
+
+New token has:
+=new iat
+=new exp
+=often new jti
+
+➡ Payload changes
+➡ Signature changes
+
+Every refreshed access token has a new signature.
+
+<hr>
+
+Is Signature Used in Both Access & Refresh Tokens?
+
+Access Token
+✅ Signed
+✅ Verified using public key
+✅ Stateless
+=>Short-lived
+=>Signature is critical
+
+Refresh toke:
+-> not need,how ever used only in auth service
+
+<hr>
+
+How Can One Public Key Verify All Different Tokens?
+
+Verify(
+  signature,
+  SHA256(header.payload),
+  public_key
+)
+
+<hr>
+
+Why Public Key Does NOT Care About User Data
+
+The public key only answers:
+“Was this token signed by the trusted private key?”
+
+It does not answer:
+=>Who the user is
+=>What role they have
+=>What permissions they get
+
+Those are read from the payload after verification.
+
+<hr>
+
+Does the Auth Service Verify JWT Signatures?
+✅ YES — Auth service also verifies JWT signatures
+Verification is not only for other services.
+<br>
+Auth service SHOULD verify using the public key, even though it owns the private key.it can also verify with private key(but avoid)
+Service	Signs	Verifies	Key Used
+Auth Service	✅	✅	Public key
+Other Services	❌	✅	Public key
+Private Key	    🔐	 ❌	Signing only
+
+<hr>
+
+summary
+JWT signature is a cryptographic checksum of header + payload, signed by a private key, unreadable by humans, used to prove integrity and issuer authenticity.
+Every token instance has its own signature.
+One public key can verify all tokens signed by the same private key.
 </pre>
