@@ -7,12 +7,80 @@
  JWT_PRIVATE_KEY="-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQ...\n-----END RSA PRIVATE KEY-----"
 JWT_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkq...\n-----END PUBLIC KEY-----"
 
-
 <b>like this can store in env</b>
+
+<hr>
+
+if didnt generate private key,public key,can use hs256 with SECRET_KEY which is present py default in settings.py.
+
+==> by default ,if SIMPLE_jwt is not written in settings.py,
+SIMPLE_JWT = {
+    "ALGORITHM": "RS256",
+    "SIGNING_KEY": PRIVATE_KEY,
+    "VERIFYING_KEY": PUBLIC_KEY,
+}
+
+SIMPLE_JWT = {
+    "ALGORITHM": "HS256",
+    "SIGNING_KEY": settings.SECRET_KEY,
+}
+
+
+signature = HMAC_SHA256(
+  header.payload,
+  SECRET_KEY
+)
+
+<hr>
+
+HS256: one key does everything
+RS256: private key signs, public key verifies
+
+from django.conf import settings
+from datetime import timedelta
+
+SIMPLE_JWT = {
+    # Algorithm
+    "ALGORITHM": "HS256",
+
+    # Key used for both signing & verification
+    "SIGNING_KEY": settings.SECRET_KEY,
+
+    # Token lifetimes
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=5),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
+
+    # Claims
+    "USER_ID_FIELD": "id",
+    "USER_ID_CLAIM": "user_id",
+
+    # Security
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+}
+
+in HS256 you can use any secret key, but only if it meets strict requirements.
+This is why it works, what is allowed, and what will break or be insecure.
+
+HMAC_SHA256(data, secret_key)
+
+
+<hr>
+Property	        Why
+Random	            Prevent guessing
+Long (≥ 32 bytes)	Match SHA-256 strength
+Unpredictable	    Avoid brute-force
+Private	            Never shared publicly
+
+
+openssl rand -base64 32
+
+
 </pre>
 run these commands in command prompt(not in powershell)<br>
 
-### H3***jwt***<br>
+### ***jwt***<br>
 JWT is not “assigned” or “stored” per user.<br>
 A JWT is generated on demand, and it encodes the user’s identity inside itself.<br>
 
