@@ -1,6 +1,8 @@
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 from django.conf import settings
 from datetime import timedelta
+from ..models.blacklistedtokens import BlacklistedToken
+from rest_framework_simplejwt.exceptions import TokenError
 
 '''
 RefreshToken.for_user(user):
@@ -140,12 +142,16 @@ class TokenService:
 
     @staticmethod
     def refresh_access_token(refresh_token_str):
-        """
-        Called by /token/refresh endpoint
-        """
         refresh = RefreshToken(refresh_token_str)
-        access = refresh.access_token
 
-        return {
-            "access": str(access)
-        }
+        if BlacklistedToken.objects.filter(jti=refresh["jti"]).exists():
+            raise TokenError("Token revoked")
+
+        return {"access": str(refresh.access_token)}
+
+
+    @staticmethod
+    def logout(refresh_token_str):
+        refresh = RefreshToken(refresh_token_str)
+
+        BlacklistedToken.objects.create(jti=refresh["jti"])
