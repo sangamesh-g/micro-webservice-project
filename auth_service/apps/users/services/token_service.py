@@ -16,6 +16,52 @@ new iat
 new signature
 '''
 
+
+'''
+4. Case A: “Without token service” (what you actually had)
+
+Even if you think you didn’t have a token service, what you really had was:
+
+Every service has:
+- private key
+- public key
+- ability to sign
+- ability to verify
+
+
+So effectively:
+
+auth == user-service == any-service
+
+
+This is HS256-like behavior, even though the algorithm says RS256.
+
+⚠️ This breaks the purpose of RS256.
+
+5. Case B: “With token service” (real RS256 architecture)
+
+Now the system becomes:
+
+auth-service
+  - has PRIVATE key
+  - creates tokens
+
+other services
+  - only have PUBLIC key
+  - can ONLY verify
+
+
+Now answer this question carefully:
+
+Can any other service create a token?
+
+❌ No
+✅ Only auth-service
+
+That is the entire reason RS256 exists.
+'''
+#token servie and other setup are like boundaries btw jwt architecture
+
 class TokenService:
     """
     Owns JWT lifecycle:
