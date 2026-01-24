@@ -2,3 +2,4 @@
 __pycache__/
 *.pyc #dont ignore migrations/init.pyc
 auth_service/apps/users/migrations/*.py
+*.zip
