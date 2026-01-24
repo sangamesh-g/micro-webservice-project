@@ -1,7 +1,7 @@
 from django.contrib.auth.base_user import BaseUserManager
 
 
-"""
+"""for creating users
 Case 1️⃣: Why use models/ folder + manager.py
 Use this when:
 You have a custom User (AbstractBaseUser)

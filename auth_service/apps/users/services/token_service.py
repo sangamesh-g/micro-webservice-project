@@ -3,7 +3,9 @@ from django.conf import settings
 from datetime import timedelta
 from ..models.blacklistedtokens import BlacklistedToken
 from rest_framework_simplejwt.exceptions import TokenError
-
+from ..models.refresh_token import RefreshTokenRecord
+# You are NOT overriding any framework function.
+# You are creating your own manual service-layer API that uses SimpleJWT internally.
 '''
 RefreshToken.for_user(user):
 creates stateful refresh token
@@ -106,31 +108,38 @@ class TokenService:
     TokenService = own WHEN, WHY, WHAT claims, HOW tokens are used
 
     '''
-
+   
+    # ------------------------------------------------------------------
+    # ISSUE TOKENS (LOGIN / REGISTER)
+    # ------------------------------------------------------------------
     @staticmethod
     def issue_tokens(user):
         """
-        Called on login / register
+        Creates initial access + refresh tokens.
+        Stores refresh token for rotation.
         """
         refresh = RefreshToken.for_user(user)
 
-        # 🔹 Custom claims (VERY IMPORTANT)
-        refresh["uid"] = str(user.id)
-        refresh["email"] = user.email
-        refresh["is_staff"] = user.is_staff
-
-        access = refresh.access_token
+        # store refresh token (stateful)
+        RefreshTokenRecord.objects.create(
+            jti=refresh["jti"],
+            user_id=user.id,
+            is_active=True
+        )
 
         return {
-            "access": str(access),
-            "refresh": str(refresh),
+            "access": str(refresh.access_token),
+            "refresh": str(refresh)
         }
 
+    # ------------------------------------------------------------------
+    # ACCESS TOKEN ONLY (OPTIONAL / SERVICE TOKENS LATER)
+    # ------------------------------------------------------------------
     @staticmethod
     def create_access_token(user):
         """
-        Used if you ever want access-only tokens
-        (service-to-service, internal jobs, etc.)
+        Creates access-only token.
+        Used later for service-to-service JWTs.
         """
         access = AccessToken.for_user(user)
 
@@ -140,18 +149,63 @@ class TokenService:
 
         return str(access)
 
+    # ------------------------------------------------------------------
+    # REFRESH TOKEN ROTATION
+    # ------------------------------------------------------------------
     @staticmethod
-    def refresh_access_token(refresh_token_str):
+    def refresh_tokens(refresh_token_str):
+        """
+        Rotates refresh token:
+        - refresh token can be used only once
+        - old refresh token is invalidated
+        - new refresh + access token issued
+        """
         refresh = RefreshToken(refresh_token_str)
 
-        if BlacklistedToken.objects.filter(jti=refresh["jti"]).exists():
+        jti = refresh["jti"]
+        user_id = refresh["user_id"]
+
+        # 1️⃣ blacklist check (logout)
+        if BlacklistedToken.objects.filter(jti=jti).exists():
             raise TokenError("Token revoked")
 
-        return {"access": str(refresh.access_token)}
+        # 2️⃣ rotation check
+        record = RefreshTokenRecord.objects.filter(
+            jti=jti,
+            is_active=True
+        ).first()
 
+        if not record:
+            raise TokenError("Refresh token invalid or already used")
 
+        # 3️⃣ invalidate old refresh token
+        record.is_active = False
+        record.save(update_fields=["is_active"])
+
+        # 4️⃣ issue new refresh token
+        new_refresh = RefreshToken.for_user_id(user_id)
+
+        RefreshTokenRecord.objects.create(
+            jti=new_refresh["jti"],
+            user_id=user_id,
+            is_active=True
+        )
+
+        return {
+            "access": str(new_refresh.access_token),
+            "refresh": str(new_refresh)
+        }
+
+    # ------------------------------------------------------------------
+    # LOGOUT
+    # ------------------------------------------------------------------
     @staticmethod
     def logout(refresh_token_str):
+        """
+        Logout = blacklist refresh token permanently
+        """
         refresh = RefreshToken(refresh_token_str)
 
-        BlacklistedToken.objects.create(jti=refresh["jti"])
+        BlacklistedToken.objects.get_or_create(
+            jti=refresh["jti"]
+        )
