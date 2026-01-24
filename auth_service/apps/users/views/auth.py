@@ -1,4 +1,5 @@
 from rest_framework.views import APIView
+from rest_framework.generics import GenericAPIView
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -6,6 +7,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 from ..services.token_service import TokenService
 from ..serializers.login import LoginSerializer
 from ..serializers.register import RegisterSerializer
+from rest_framework.renderers import JSONRenderer, BrowsableAPIRenderer
 
 '''
 Login flow with AuthService and TokenService
@@ -58,11 +60,14 @@ Services talk business
 
 """
 
-class LoginView(APIView):
+class LoginView(GenericAPIView):
     """
     User login - validates credentials and issues JWT tokens
     """
     permission_classes = []
+    # adds html form only for post and get methods in browsable api
+    serializer_class = LoginSerializer
+    renderer_classes = [JSONRenderer, BrowsableAPIRenderer]
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
