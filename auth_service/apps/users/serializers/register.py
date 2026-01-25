@@ -10,7 +10,17 @@ class RegisterSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = User
-        fields = ('email', 'full_name', 'password', 'password_confirm')
+        fields = ('email', 'username', 'full_name', 'password', 'password_confirm')
+    
+    def validate_email(self, value):
+        if User.objects.filter(email=value).exists():
+            raise serializers.ValidationError("Email already exists")
+        return value
+    
+    def validate_username(self, value):
+        if User.objects.filter(username=value).exists():
+            raise serializers.ValidationError("Username already exists")
+        return value
         
     def validate(self, attrs):
         if attrs['password'] != attrs['password_confirm']:
@@ -23,6 +33,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         
         user = User.objects.create_user(
             email=validated_data['email'],
+            username=validated_data['username'],
             full_name=validated_data['full_name'],
             password=password
         )

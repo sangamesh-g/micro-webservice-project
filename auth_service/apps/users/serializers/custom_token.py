@@ -20,7 +20,7 @@ def _create_token_with_claims(user):
     token['full_name'] = user.full_name
     token['is_staff'] = user.is_staff
     
-    print(token)
+    print("the generated refresh token is ",token)
     return token
 
 
@@ -45,7 +45,6 @@ def login_user(user):
     # Generate tokens with custom claims
     refresh = _create_token_with_claims(user)
     
-    print(refresh)
     # Track refresh token for rotation
     RefreshTokenRecord.objects.create(
         jti=refresh['jti'],
