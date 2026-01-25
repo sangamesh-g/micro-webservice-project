@@ -36,3 +36,14 @@ class Role(models.Model):
     def has_permission(self, permission_name):
         """Check if this role has a specific permission"""
         return self.permissions.filter(name=permission_name, is_active=True).exists()
+    
+    """
+    using in views .has_permission('users.view') returns True/False
+
+    also can create decorator for checking permissions in views like below:
+    def permission_required(permission_name):
+        def decorator(view_func):
+            def wrapper(request, *args, **kwargs):
+                if request.user.has_permission(permission_name):
+                    return view_func(request, *args, **kwargs)
+    """

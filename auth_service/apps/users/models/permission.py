@@ -16,7 +16,10 @@ class Permission(models.Model):
     name = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True, null=True)
     resource = models.CharField(max_length=50)  # e.g., 'users', 'orders', 'admin'
-    action = models.CharField(max_length=50)    # e.g., 'view', 'create', 'edit', 'delete'
+    '''
+    resorce could be of models,task,features(billing,analytics,notification,settings) etc,custom resources like 'admin', 'dashboard' can also be used
+    '''
+    action = models.CharField(max_length=50)    # e.g., 'view', 'create', 'edit', 'delete','approve' and so on which are relevant to the resource 
     is_active = models.BooleanField(default=True)
     
     created_at = models.DateTimeField(auto_now_add=True)
