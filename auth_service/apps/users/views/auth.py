@@ -73,11 +73,14 @@ class LoginView(GenericAPIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-class RegisterView(APIView):
+class RegisterView(GenericAPIView):
     """
     User registration - creates account and issues JWT tokens
     """
     permission_classes = []
+    serializer_class = RegisterSerializer
+    renderer_classes = [JSONRenderer, BrowsableAPIRenderer]
+    
 
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
