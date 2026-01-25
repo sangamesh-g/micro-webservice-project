@@ -23,25 +23,41 @@ class CustomJWTAuthentication(JWTAuthentication):
         """
         Override authenticate to add blacklist checking
         """
+        print(f"===============================")
+        print("revoked CustomJWTAuthentication.authenticate")
+        print(f"🔍 [AUTH START] Starting JWT authentication for incoming request")
+        
         # Call parent authenticate which validates signature and expiration
         result = super().authenticate(request)
         
         if result is None:
+            print(f"ℹ️ [NO TOKEN] No JWT token found in request headers")
             return None
         
         user, validated_token = result
+        print(f"✅ [TOKEN VALID] JWT token signature and expiration validated")
+        print(f"👤 [USER] Authenticated user: {user.email}")
+        print(f"🔑 [TOKEN TYPE] Token type: {validated_token.get('token_type', 'access')}")
         
         # Check if access token's jti is blacklisted
         jti = validated_token.get('jti')
         if jti:
+            print(f"🔑 [TOKEN JTI] ACCESS TOKEN JTI: {jti}")
+            print(f"🛡️ [BLACKLIST CHECK] Checking if ACCESS TOKEN is blacklisted...")
             from apps.users.models.blacklistedtokens import BlacklistedToken
             if BlacklistedToken.objects.filter(jti=jti).exists():
+                print(f"❌ [BLACKLISTED] ACCESS TOKEN is blacklisted - rejecting request")
                 raise InvalidToken('Token has been revoked')
+            print(f"✅ [NOT BLACKLISTED] ACCESS TOKEN is not blacklisted")
         
         # Verify user is still active
+        print(f"👤 [USER CHECK] Verifying user account status...")
         if not user.is_active:
+            print(f"❌ [USER INACTIVE] User account is disabled: {user.email}")
             raise InvalidToken('User account is disabled')
+        print(f"✅ [USER ACTIVE] User account is active: {user.email}")
         
+        print(f"🎯 [AUTH SUCCESS] JWT authentication successful for: {user.email}")
         return user, validated_token
     
     def get_user(self, validated_token):
@@ -49,18 +65,36 @@ class CustomJWTAuthentication(JWTAuthentication):
         Override to add custom claim validation
         Ensures token claims match current user data for security
         """
+        print(f"===============================")
+        print("revoked CustomJWTAuthentication.get_user")
+        print(f"👤 [GET USER] Retrieving user from validated token claims")
+        
         user = super().get_user(validated_token)
+        print(f"✅ [USER FOUND] User retrieved: {user.email}")
         
         # Validate username matches (prevents stale tokens after username change)
+        print(f"🔍 [CLAIM VALIDATION] Validating custom claims against current user data...")
+        
         if 'username' in validated_token:
+            token_username = validated_token['username']
+            current_username = user.username
+            print(f"🏷️ [USERNAME CHECK] Token username: '{token_username}' vs Current: '{current_username}'")
             if user.username != validated_token['username']:
+                print(f"❌ [USERNAME MISMATCH] Username claim outdated - rejecting token")
                 raise InvalidToken('Token claims are outdated - please login again')
+            print(f"✅ [USERNAME MATCH] Username claim is current")
         
         # Validate email matches (security measure)
         if 'email' in validated_token:
+            token_email = validated_token['email']
+            current_email = user.email
+            print(f"📬 [EMAIL CHECK] Token email: '{token_email}' vs Current: '{current_email}'")
             if user.email != validated_token['email']:
+                print(f"❌ [EMAIL MISMATCH] Email claim outdated - rejecting token")
                 raise InvalidToken('Token claims are outdated - please login again')
+            print(f"✅ [EMAIL MATCH] Email claim is current")
         
+        print(f"✅ [CLAIMS VALID] All custom claims match current user data")
         return user
 
 
@@ -74,12 +108,37 @@ def decode_token(token):
         user_id = claims['user_id']
         username = claims['username']
     """
+    print("revoked decode_token")
+    print(f"🔓 [DECODE START] Decoding JWT token...")
+    print(f"🔑 [CRYPTO] Using VERIFYING_KEY for signature validation")
+    print(f"📄 [ALGORITHM] Using algorithm: {settings.SIMPLE_JWT['ALGORITHM']}")
+    
     try:
         decoded = jwt.decode(
             token,
             settings.SIMPLE_JWT['VERIFYING_KEY'],
             algorithms=[settings.SIMPLE_JWT['ALGORITHM']]
         )
+        
+        print(f"✅ [DECODE SUCCESS] Token decoded successfully")
+        print(f"🔑 [TOKEN TYPE] Token type: {decoded.get('token_type', 'unknown')}")
+        print(f"👤 [USER ID] User ID: {decoded.get('user_id')}")
+        print(f"🔑 [JTI] Token JTI: {decoded.get('jti')}")
+        print(f"⏰ [EXPIRY] Token expires at: {decoded.get('exp')}")
+        print(f"🔖 [ISSUED] Token issued at: {decoded.get('iat')}")
+        
+        # Show custom claims
+        custom_claims = {
+            'username': decoded.get('username'),
+            'email': decoded.get('email'),
+            'full_name': decoded.get('full_name'),
+            'is_staff': decoded.get('is_staff')
+        }
+        print(f"✨ [CUSTOM CLAIMS] Custom claims found:")
+        for claim, value in custom_claims.items():
+            if value is not None:
+                print(f"   - {claim}: {value}")
+        
         return {
             'user_id': decoded.get('user_id'),
             'username': decoded.get('username'),
@@ -91,9 +150,12 @@ def decode_token(token):
             'jti': decoded.get('jti'),
             'token_type': decoded.get('token_type'),
         }
+        
     except jwt.ExpiredSignatureError:
+        print(f"❌ [EXPIRED] Token has expired")
         raise TokenError('Token has expired')
     except jwt.InvalidTokenError as e:
+        print(f"❌ [INVALID] Invalid token: {str(e)}")
         raise InvalidToken(f'Invalid token: {str(e)}')
 
 
@@ -107,4 +169,14 @@ def is_token_blacklisted(token_jti):
     Returns:
         bool: True if blacklisted, False otherwise
     """
-    return BlacklistedToken.objects.filter(jti=token_jti).exists()
+    print("revoked is_token_blacklisted")
+    print(f"🛡️ [BLACKLIST CHECK] Checking if JTI is blacklisted: {token_jti}")
+    
+    is_blacklisted = BlacklistedToken.objects.filter(jti=token_jti).exists()
+    
+    if is_blacklisted:
+        print(f"❌ [BLACKLISTED] JTI {token_jti} found in blacklist")
+    else:
+        print(f"✅ [NOT BLACKLISTED] JTI {token_jti} not found in blacklist")
+    
+    return is_blacklisted

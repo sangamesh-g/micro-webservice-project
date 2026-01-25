@@ -144,8 +144,8 @@ with open(BASE_DIR / "keys/private.pem") as f:
 with open(BASE_DIR / "keys/public.pem") as f:
     PUBLIC_KEY = f.read()
 
-print(PRIVATE_KEY)
-print(PUBLIC_KEY)
+# print(PRIVATE_KEY)
+# print(PUBLIC_KEY)
 #run this file once to see if keys are printed correctly
 
 from datetime import timedelta
