@@ -12,6 +12,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
+    
+    # Role-Based Access Control
+    roles = models.ManyToManyField('Role', blank=True, related_name='users')
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username", "full_name"]
@@ -22,3 +25,40 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def get_full_name(self):
         return self.full_name
+    
+    # Authorization methods
+    def get_all_permissions(self):
+        """Get all permissions from all assigned roles"""
+        permissions = set()
+        for role in self.roles.filter(is_active=True):
+            permissions.update(role.permission_list)
+        return list(permissions)
+    
+    def has_role(self, role_name):
+        """Check if user has a specific role"""
+        return self.roles.filter(name=role_name, is_active=True).exists()
+    
+    def has_permission(self, permission_name):
+        """Check if user has a specific permission through their roles"""
+        for role in self.roles.filter(is_active=True):
+            if role.has_permission(permission_name):
+                return True
+        return False
+    
+    def assign_role(self, role_name):
+        """Assign a role to the user"""
+        from .role import Role
+        try:
+            role = Role.objects.get(name=role_name, is_active=True)
+            self.roles.add(role)
+        except Role.DoesNotExist:
+            pass
+    
+    def remove_role(self, role_name):
+        """Remove a role from the user"""
+        from .role import Role
+        try:
+            role = Role.objects.get(name=role_name)
+            self.roles.remove(role)
+        except Role.DoesNotExist:
+            pass
