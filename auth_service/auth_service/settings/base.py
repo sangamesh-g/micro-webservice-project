@@ -55,6 +55,22 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+"""
+Client sends request
+  ↓
+Middleware (request IN)
+  ↓
+View entry (boarding gate)
+  ↓
+Business logic (✈️ flight)
+  ↓
+View returns response
+  ↓
+Middleware (response OUT)
+  ↓
+Client receives response
+"""
+
 ROOT_URLCONF = 'auth_service.urls'
 
 
