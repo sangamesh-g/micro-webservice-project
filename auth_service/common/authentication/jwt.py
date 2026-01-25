@@ -1,8 +1,13 @@
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from django.conf import settings
+from apps.users.models.blacklistedtokens import BlacklistedToken
 import jwt
-
+'''
+Blacklist Check: Ensure is_token_blacklisted() is called during token validation to reject revoked tokens.
+User Active Check: Validate user.is_active to block inactive users.
+Custom Claims Validation: Decode and verify custom claims (e.g., username, email, etc.) in decode_token().
+'''
 
 class CustomJWTAuthentication(JWTAuthentication):
     """
@@ -13,6 +18,7 @@ class CustomJWTAuthentication(JWTAuthentication):
     - User active status check
     """
     
+    #this mthd role is to authenticate the user by checking the token validity and blacklisting that is access token
     def authenticate(self, request):
         """
         Override authenticate to add blacklist checking
@@ -101,5 +107,4 @@ def is_token_blacklisted(token_jti):
     Returns:
         bool: True if blacklisted, False otherwise
     """
-    from apps.users.models.blacklistedtokens import BlacklistedToken
     return BlacklistedToken.objects.filter(jti=token_jti).exists()
