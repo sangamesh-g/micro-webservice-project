@@ -4,6 +4,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
+from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiExample
+from drf_spectacular.types import OpenApiTypes
 from ..serializers.register import RegisterSerializer
 from ..serializers.login import LoginSerializer
 from ..serializers.custom_token import (
@@ -43,6 +45,63 @@ class LoginView(GenericAPIView):
     serializer_class = LoginSerializer
     renderer_classes = [JSONRenderer, BrowsableAPIRenderer]
     
+    @extend_schema(
+        operation_id='auth_login',
+        summary='User Login',
+        description='Authenticate user credentials and receive JWT access and refresh tokens',
+        tags=['Authentication'],
+        request=LoginSerializer,
+        responses={
+            200: {
+                'type': 'object',
+                'properties': {
+                    'access_token': {'type': 'string', 'description': 'JWT access token'},
+                    'refresh_token': {'type': 'string', 'description': 'JWT refresh token'},
+                    'user_id': {'type': 'integer', 'description': 'User ID'},
+                    'email': {'type': 'string', 'description': 'User email'},
+                    'first_name': {'type': 'string', 'description': 'User first name'},
+                    'last_name': {'type': 'string', 'description': 'User last name'},
+                    'roles': {'type': 'array', 'items': {'type': 'string'}, 'description': 'User roles'},
+                    'permissions': {'type': 'array', 'items': {'type': 'string'}, 'description': 'User permissions'}
+                }
+            },
+            400: {
+                'type': 'object',
+                'properties': {
+                    'error': {'type': 'string', 'description': 'Error message'}
+                }
+            }
+        },
+        examples=[
+            OpenApiExample(
+                'Login Request',
+                summary='Example login request',
+                description='Login with email and password',
+                value={
+                    'email': 'user@example.com',
+                    'password': 'secure_password'
+                },
+                request_only=True,
+            ),
+            OpenApiExample(
+                'Login Response',
+                summary='Successful login response',
+                description='Response with JWT tokens and user info',
+                value={
+                    'access_token': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...',
+                    'refresh_token': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...',
+                    'user_id': 1,
+                    'email': 'user@example.com',
+                    'first_name': 'John',
+                    'last_name': 'Doe',
+                    'roles': ['user'],
+                    'permissions': ['users.view']
+                },
+                response_only=True,
+            )
+        ]
+    )
+    
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         
@@ -80,6 +139,59 @@ class RegisterView(GenericAPIView):
     permission_classes = []
     serializer_class = RegisterSerializer
     renderer_classes = [JSONRenderer, BrowsableAPIRenderer]
+    
+    @extend_schema(
+        operation_id='auth_register',
+        summary='User Registration',
+        description='Create a new user account and receive JWT access and refresh tokens',
+        tags=['Authentication'],
+        request=RegisterSerializer,
+        responses={
+            201: {
+                'type': 'object',
+                'properties': {
+                    'message': {'type': 'string', 'description': 'Success message'},
+                    'tokens': {
+                        'type': 'object',
+                        'properties': {
+                            'access_token': {'type': 'string', 'description': 'JWT access token'},
+                            'refresh_token': {'type': 'string', 'description': 'JWT refresh token'}
+                        }
+                    },
+                    'user': {
+                        'type': 'object',
+                        'properties': {
+                            'id': {'type': 'string', 'description': 'User ID'},
+                            'email': {'type': 'string', 'description': 'User email'},
+                            'username': {'type': 'string', 'description': 'Username'},
+                            'full_name': {'type': 'string', 'description': 'User full name'}
+                        }
+                    }
+                }
+            },
+            400: {
+                'type': 'object',
+                'properties': {
+                    'error': {'type': 'string', 'description': 'Validation error'}
+                }
+            }
+        },
+        examples=[
+            OpenApiExample(
+                'Registration Request',
+                summary='Example registration request',
+                description='Register a new user with required information',
+                value={
+                    'email': 'newuser@example.com',
+                    'username': 'newuser',
+                    'password': 'secure_password',
+                    'first_name': 'John',
+                    'last_name': 'Doe'
+                },
+                request_only=True,
+            )
+        ]
+    )
     
 
     def post(self, request):
@@ -119,6 +231,53 @@ class RefreshTokenView(APIView):
     """
     permission_classes = []
     renderer_classes = [JSONRenderer, BrowsableAPIRenderer]
+    
+    @extend_schema(
+        operation_id='auth_refresh_token',
+        summary='Refresh JWT Token',
+        description='Exchange a valid refresh token for new access and refresh tokens',
+        tags=['Authentication'],
+        request={
+            'type': 'object',
+            'properties': {
+                'refresh': {
+                    'type': 'string',
+                    'description': 'Valid JWT refresh token'
+                }
+            },
+            'required': ['refresh']
+        },
+        responses={
+            200: {
+                'type': 'object',
+                'properties': {
+                    'message': {'type': 'string', 'description': 'Success message'},
+                    'access': {'type': 'string', 'description': 'New JWT access token'},
+                    'refresh': {'type': 'string', 'description': 'New JWT refresh token'}
+                }
+            },
+            400: {
+                'type': 'object',
+                'properties': {
+                    'detail': {'type': 'string', 'description': 'Refresh token is required'}
+                }
+            },
+            401: {
+                'type': 'object',
+                'properties': {
+                    'detail': {'type': 'string', 'description': 'Invalid or expired token'}
+                }
+            }
+        },
+        examples=[
+            OpenApiExample(
+                'Refresh Request',
+                summary='Token refresh request',
+                value={'refresh': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...'},
+                request_only=True,
+            )
+        ]
+    )
     
     def post(self, request):
         refresh_token = request.data.get('refresh')
@@ -161,6 +320,51 @@ class LogoutView(APIView):
     Provides immediate token revocation for enhanced security
     """
     permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        operation_id='auth_logout',
+        summary='User Logout',
+        description='Blacklist JWT tokens to securely log out the user',
+        tags=['Authentication'],
+        request={
+            'type': 'object',
+            'properties': {
+                'refresh': {
+                    'type': 'string',
+                    'description': 'JWT refresh token to blacklist'
+                }
+            },
+            'required': ['refresh']
+        },
+        responses={
+            200: {
+                'type': 'object',
+                'properties': {
+                    'message': {'type': 'string', 'description': 'Logout success message'}
+                }
+            },
+            400: {
+                'type': 'object',
+                'properties': {
+                    'detail': {'type': 'string', 'description': 'Refresh token is required'}
+                }
+            },
+            401: {
+                'type': 'object',
+                'properties': {
+                    'detail': {'type': 'string', 'description': 'Authentication required'}
+                }
+            }
+        },
+        examples=[
+            OpenApiExample(
+                'Logout Request',
+                summary='User logout request',
+                value={'refresh': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...'},
+                request_only=True,
+            )
+        ]
+    )
 
     def post(self, request):
         refresh_token = request.data.get("refresh")
