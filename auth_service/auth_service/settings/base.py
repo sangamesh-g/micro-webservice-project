@@ -139,8 +139,18 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
-STATIC_URL = 'static/'
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+# Static files are added by developers during development and deployed with the app.
+# Media files are uploaded or generated while the app is running.
+# Static files configuration
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR.parent / 'static'  # Points to d:\mws\static\
+STATICFILES_DIRS = [
+    BASE_DIR.parent / 'static' / 'auth_service',  # Points to d:\mws\static\auth_service\
+]
+
+# Media files configuration
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR.parent / 'media'  # Points to d:\mws\media\
 
 AUTH_USER_MODEL = 'users.User'#THIS should be there to seperate user details from default django user model,if not written then it will use default user model of django in Authentication and Authorization admin panel
 

@@ -49,7 +49,7 @@ class UserProfile(models.Model):
     postal_code = models.CharField(max_length=20, blank=True)
     
     # Profile Image
-    avatar = models.ImageField(upload_to='avatars/', null=True, blank=True)
+    avatar = models.ImageField(upload_to='auth_service/avatars/', null=True, blank=True)
     
     # Professional Information
     job_title = models.CharField(max_length=255, blank=True)
@@ -116,4 +116,4 @@ class UserProfile(models.Model):
         """Get avatar URL or default"""
         if self.avatar:
             return self.avatar.url
-        return '/static/images/default-avatar.png'
+        return '/static/auth_service/images/default-avatar.png'
