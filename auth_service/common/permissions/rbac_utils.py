@@ -1,5 +1,6 @@
 """
 Permission management utilities and decorators for RBAC
+functions,decorators and mixins to enforce permissions in views.
 """
 
 from functools import wraps
