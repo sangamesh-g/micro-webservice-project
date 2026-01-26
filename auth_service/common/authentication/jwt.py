@@ -8,7 +8,7 @@ Blacklist Check: Ensure is_token_blacklisted() is called during token validation
 User Active Check: Validate user.is_active to block inactive users.
 Custom Claims Validation: Decode and verify custom claims (e.g., username, email, etc.) in decode_token().
 '''
-
+#cryptography is indirectly used by pyjwt for RS256 algorithm
 class CustomJWTAuthentication(JWTAuthentication):
     """
     Production-ready JWT authentication with:
