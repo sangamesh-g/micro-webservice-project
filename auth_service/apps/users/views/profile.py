@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.users.models.profile import UserProfile, UserPreference, UserActivity, UserSession
+from apps.users.models.profile import UserProfile
 from apps.users.serializers.profile import (
     UserProfileSerializer,
     UserProfileCreateUpdateSerializer

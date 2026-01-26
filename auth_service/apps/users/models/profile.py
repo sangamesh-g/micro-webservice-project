@@ -67,7 +67,7 @@ class UserProfile(models.Model):
     
     # Privacy Settings
     profile_visibility = models.CharField(
-        max_length=10,
+        max_length=15,
         choices=[
             ('public', 'Public'),
             ('private', 'Private'),
