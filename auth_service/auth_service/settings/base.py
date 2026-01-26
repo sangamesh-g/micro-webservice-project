@@ -212,6 +212,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": "100/day",  # Limit anonymous users to 100 requests per day
         "user": "1000/day",  # Limit authenticated users to 1000 requests per day
+        "profile": "10/hour",  # Limit profile-related requests to 10 per hour
     },
 }
 

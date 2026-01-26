@@ -13,6 +13,7 @@ from apps.users.serializers.profile import (
     UserProfileCreateUpdateSerializer
 )
 from common.authentication.jwt import JWTAuthentication
+from common.throttling import ProfileRateThrottle
 
 User = get_user_model()
 
@@ -23,6 +24,7 @@ class UserProfileView(APIView):
     """
     authentication_classes = [JWTAuthentication]
     permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [ProfileRateThrottle]  # Apply custom throttling for profile-related requests
     
     def get(self, request):
         """Get current user's profile"""
