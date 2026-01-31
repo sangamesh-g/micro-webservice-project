@@ -1,10 +1,16 @@
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
 from django.contrib.auth import authenticate, get_user_model
+import logging
 from ..models.refresh_token import RefreshTokenRecord
 from ..models.blacklistedtokens import BlacklistedToken
 
 User = get_user_model()
+
+# Get loggers
+logger = logging.getLogger('apps.users.services')
+auth_logger = logging.getLogger('apps.users.authentication')
+security_logger = logging.getLogger('apps.users.authentication')
 
 
 def _create_token_with_claims(user):

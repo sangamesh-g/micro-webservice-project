@@ -6,6 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
 from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiExample
 from drf_spectacular.types import OpenApiTypes
+import logging
 from ..serializers.register import RegisterSerializer
 from ..serializers.login import LoginSerializer
 from ..serializers.custom_token import (
@@ -15,6 +16,11 @@ from ..serializers.custom_token import (
     logout_user
 )
 from rest_framework.renderers import JSONRenderer, BrowsableAPIRenderer
+
+# Get loggers
+logger = logging.getLogger('apps.users.views')
+auth_logger = logging.getLogger('apps.users.authentication')
+security_logger = logging.getLogger('apps.users.authentication')
 
 
 """
