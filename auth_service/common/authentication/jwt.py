@@ -64,7 +64,7 @@ class CustomJWTAuthentication(JWTAuthentication):
         print(f"✅ [USER ACTIVE] User account is active: {user.email}")
         
         print(f"🎯 [AUTH SUCCESS] JWT authentication successful for: {user.email}")
-        return user, validated_token
+        return (user, validated_token)
     
     def get_user(self, validated_token):
         """

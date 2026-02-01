@@ -235,9 +235,17 @@ SPECTACULAR_SETTINGS = {
         'persistAuthorization': True,
         'displayOperationId': True,
     },
-    'AUTHENTICATION_WHITELIST': [
-        'common.authentication.jwt.CustomJWTAuthentication',
-    ],
+    'SECURITY': [{'jwtAuth': []}],
+    'COMPONENTS': {
+        'securitySchemes': {
+            'jwtAuth': {
+                'type': 'http',
+                'scheme': 'bearer',
+                'bearerFormat': 'JWT',
+                'description': 'Enter JWT token obtained from login endpoint'
+            }
+        }
+    },
     'EXTENSIONS_INFO': {
         'x-logo': {
             'url': 'https://fastapi.tiangolo.com/img/logo-margin/logo-teal.png',
