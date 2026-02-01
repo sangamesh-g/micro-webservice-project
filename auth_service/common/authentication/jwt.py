@@ -3,11 +3,11 @@ from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from django.conf import settings
 from apps.users.models.blacklistedtokens import BlacklistedToken
 import jwt
-import logging
+# import logging
 
 # Get loggers
-logger = logging.getLogger('common.authentication')
-security_logger = logging.getLogger('apps.users.authentication')
+# logger = logging.getLogger('common.authentication')
+# security_logger = logging.getLogger('apps.users.authentication')
 '''
 Blacklist Check: Ensure is_token_blacklisted() is called during token validation to reject revoked tokens.
 User Active Check: Validate user.is_active to block inactive users.
@@ -33,17 +33,17 @@ class CustomJWTAuthentication(JWTAuthentication):
 
         client_ip = request.META.get('REMOTE_ADDR', 'unknown')
         print(f"🌐 [CLIENT IP] Request from IP: {client_ip}")
-        logger.debug(f"Starting JWT authentication for request from {client_ip}")
+        # logger.debug(f"Starting JWT authentication for request from {client_ip}")
         
         # Call parent authenticate which validates signature and expiration
         result = super().authenticate(request)
         
         if result is None:
-            logger.debug(f"No JWT token found in request from {client_ip}")
+            # logger.debug(f"No JWT token found in request from {client_ip}")
             return None
         
         user, validated_token = result
-        logger.info(f"JWT token validated for user {user.email} from {client_ip}")
+        # logger.info(f"JWT token validated for user {user.email} from {client_ip}")
         
         # Check if access token's jti is blacklisted
         jti = validated_token.get('jti')
