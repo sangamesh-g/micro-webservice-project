@@ -2,12 +2,11 @@ from rest_framework.views import APIView
 from rest_framework.generics import GenericAPIView
 from rest_framework.response import Response
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
 from drf_spectacular.utils import extend_schema, OpenApiExample
 # import logging
 from ..serializers.register import RegisterSerializer
-from ..serializers.login import LoginSerializer
+from ..serializers.login import LoginSerializer, LogoutRequestSerializer
 from ..serializers.custom_token import (
     login_user,
     refresh_user_tokens,
@@ -318,36 +317,52 @@ class RefreshTokenView(APIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
-from ..serializers.login import LogoutRequestSerializer
-from drf_spectacular.utils import OpenApiResponse
 
 class LogoutView(APIView):
     """
     User logout - blacklists both refresh and access tokens
     Provides immediate token revocation for enhanced security
+    
+    Note: This endpoint does not require authentication to allow
+    logout even when access token is expired or already blacklisted
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = []  # Public endpoint - no authentication required
 
     @extend_schema(
-    operation_id="auth_logout",
-    summary="User Logout",
-    description="Blacklist JWT refresh and access tokens",
-    tags=["Authentication"],
-    request=LogoutRequestSerializer,
-    responses={
-        200: OpenApiResponse(
-            description="Logout successful",
-            response={
-                "type": "object",
-                "properties": {
-                    "message": {"type": "string"}
+        operation_id='auth_logout',
+        summary='User Logout',
+        description='Blacklist JWT tokens to securely log out the user. This endpoint does not require authentication, allowing logout even when the access token is expired or already blacklisted. Optionally provide the access token in the Authorization header for additional security.',
+        tags=['Authentication'],
+        request=LogoutRequestSerializer,
+        responses={
+            200: {
+                'type': 'object',
+                'properties': {
+                    'message': {'type': 'string', 'description': 'Logout success message'}
                 }
             },
-        ),
-        400: OpenApiResponse(description="Refresh token missing"),
-        401: OpenApiResponse(description="Authentication required"),
-    },
-)
+            400: {
+                'type': 'object',
+                'properties': {
+                    'detail': {'type': 'string', 'description': 'Refresh token is required'}
+                }
+            },
+            500: {
+                'type': 'object',
+                'properties': {
+                    'detail': {'type': 'string', 'description': 'Logout failed'}
+                }
+            }
+        },
+        examples=[
+            OpenApiExample(
+                'Logout Request',
+                summary='User logout request',
+                value={'refresh': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...'},
+                request_only=True,
+            )
+        ]
+    )
 
     def post(self, request):
         refresh_token = request.data.get("refresh")
