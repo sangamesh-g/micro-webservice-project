@@ -84,7 +84,7 @@ class LoginView(GenericAPIView):
                 summary='Example login request',
                 description='Login with email and password',
                 value={
-                    'email': 'user@example.com',
+                    'identifier': 'user@example.com',
                     'password': 'secure_password'
                 },
                 request_only=True,
