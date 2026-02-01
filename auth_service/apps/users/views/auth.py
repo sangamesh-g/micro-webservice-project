@@ -4,8 +4,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
-from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiExample
-from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema, OpenApiExample
 # import logging
 from ..serializers.register import RegisterSerializer
 from ..serializers.login import LoginSerializer
@@ -319,6 +318,8 @@ class RefreshTokenView(APIView):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
+from ..serializers.login import LogoutRequestSerializer
+from drf_spectacular.utils import OpenApiResponse
 
 class LogoutView(APIView):
     """
@@ -328,49 +329,25 @@ class LogoutView(APIView):
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
-        operation_id='auth_logout',
-        summary='User Logout',
-        description='Blacklist JWT tokens to securely log out the user',
-        tags=['Authentication'],
-        request={
-            'type': 'object',
-            'properties': {
-                'refresh': {
-                    'type': 'string',
-                    'description': 'JWT refresh token to blacklist'
+    operation_id="auth_logout",
+    summary="User Logout",
+    description="Blacklist JWT refresh and access tokens",
+    tags=["Authentication"],
+    request=LogoutRequestSerializer,
+    responses={
+        200: OpenApiResponse(
+            description="Logout successful",
+            response={
+                "type": "object",
+                "properties": {
+                    "message": {"type": "string"}
                 }
             },
-            'required': ['refresh']
-        },
-        responses={
-            200: {
-                'type': 'object',
-                'properties': {
-                    'message': {'type': 'string', 'description': 'Logout success message'}
-                }
-            },
-            400: {
-                'type': 'object',
-                'properties': {
-                    'detail': {'type': 'string', 'description': 'Refresh token is required'}
-                }
-            },
-            401: {
-                'type': 'object',
-                'properties': {
-                    'detail': {'type': 'string', 'description': 'Authentication required'}
-                }
-            }
-        },
-        examples=[
-            OpenApiExample(
-                'Logout Request',
-                summary='User logout request',
-                value={'refresh': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...'},
-                request_only=True,
-            )
-        ]
-    )
+        ),
+        400: OpenApiResponse(description="Refresh token missing"),
+        401: OpenApiResponse(description="Authentication required"),
+    },
+)
 
     def post(self, request):
         refresh_token = request.data.get("refresh")

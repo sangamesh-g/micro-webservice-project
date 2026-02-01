@@ -41,3 +41,11 @@ class LoginSerializer(serializers.Serializer):
             return attrs
         else:
             raise serializers.ValidationError('Must include email/username and password')
+
+
+from rest_framework import serializers
+
+class LogoutRequestSerializer(serializers.Serializer):
+    refresh = serializers.CharField(
+        help_text="JWT refresh token to blacklist"
+    )
