@@ -235,7 +235,6 @@ SPECTACULAR_SETTINGS = {
         'persistAuthorization': True,
         'displayOperationId': True,
     },
-    'SECURITY': [{'jwtAuth': []}],
     'COMPONENTS': {
         'securitySchemes': {
             'jwtAuth': {
