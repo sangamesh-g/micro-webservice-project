@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from apps.users.models.profile import UserProfile
+from drf_spectacular.utils import extend_schema_field
 import json
 
 User = get_user_model()
@@ -10,8 +11,8 @@ class UserProfileSerializer(serializers.ModelSerializer):
     """
     Serializer for UserProfile model with computed fields.
     """
-    age = serializers.ReadOnlyField()
-    full_address = serializers.ReadOnlyField()
+    age = serializers.SerializerMethodField()
+    full_address = serializers.SerializerMethodField()
     avatar_url = serializers.SerializerMethodField()
     
     class Meta:
@@ -26,9 +27,20 @@ class UserProfileSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'created_at', 'updated_at', 'age', 'full_address', 'avatar_url']
     
-    def get_avatar_url(self, obj):
-        """Get avatar URL"""
+    @extend_schema_field(serializers.CharField)
+    def get_avatar_url(self, obj) -> str:
+        """Get avatar URL for profile picture"""
         return obj.get_avatar_url()
+    
+    @extend_schema_field(serializers.IntegerField)
+    def get_age(self, obj) -> int:
+        """Calculate user age from date of birth"""
+        return obj.age
+    
+    @extend_schema_field(serializers.CharField)
+    def get_full_address(self, obj) -> str:
+        """Get complete formatted address"""
+        return obj.full_address
     
     def validate_phone_number(self, value):
         """Validate phone number format"""
@@ -97,16 +109,20 @@ class UserDetailedSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'created_at', 'role_names', 'permissions', 'recent_activities']
     
+    @extend_schema_field(serializers.ListField(child=serializers.CharField()))
     def get_role_names(self, obj):
         """Get list of user role names"""
         return list(obj.roles.filter(is_active=True).values_list('name', flat=True))
     
+    @extend_schema_field(serializers.ListField(child=serializers.CharField()))
     def get_permissions(self, obj):
         """Get list of user permissions"""
         return obj.get_all_permissions()
-
-
-class UserUpdateSerializer(serializers.ModelSerializer):
+    
+    @extend_schema_field(serializers.ListField(child=serializers.DictField()))
+    def get_recent_activities(self, obj):
+        """Get list of recent user activities"""
+        return []  # Implement based on your activity tracking model
     """
     Serializer for updating basic user information.
     """
