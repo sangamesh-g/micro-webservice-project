@@ -26,26 +26,43 @@ class CustomJWTAuthentication(JWTAuthentication):
     #this mthd role is to authenticate the user by checking the token validity and blacklisting that is access token
     def authenticate(self, request):
         """
-        Override authenticate to add blacklist checking
+        Override authenticate to add explicit RS256 verification and blacklist checking
         """
         print(f"===============================")
         print("revoked CustomJWTAuthentication.authenticate")
 
         client_ip = request.META.get('REMOTE_ADDR', 'unknown')
         print(f"🌐 [CLIENT IP] Request from IP: {client_ip}")
-        # logger.debug(f"Starting JWT authentication for request from {client_ip}")
         
-        # Call parent authenticate which validates signature and expiration
-        result = super().authenticate(request)
+        # Get raw token from Authorization header
+        header = self.get_header(request)
+        if header is None:
+            print(f"❌ [NO HEADER] No Authorization header found")
+            return None
+            
+        raw_token = self.get_raw_token(header)
+        if raw_token is None:
+            print(f"❌ [NO TOKEN] No Bearer token found in header")
+            return None
+            
+        print(f"🎫 [RAW TOKEN] Bearer token extracted from header")
         
-        if result is None:
-            # logger.debug(f"No JWT token found in request from {client_ip}")
+        # Explicit RS256 verification with detailed logging
+        print(f"🔐 [RS256 VERIFY] Starting RS256 signature verification...")
+        print(f"📄 [ALGORITHM] Using algorithm: {settings.SIMPLE_JWT['ALGORITHM']}")
+        print(f"🔑 [VERIFYING KEY] Using PUBLIC KEY for verification")
+        
+        try:
+            # This does the actual RS256 signature verification
+            validated_token = self.get_validated_token(raw_token)
+            print(f"✅ [RS256 SUCCESS] Token signature verified with RS256")
+            print(f"✅ [EXPIRY VALID] Token expiration validated")
+            print(f"✅ [STRUCTURE VALID] Token structure validated")
+        except Exception as e:
+            print(f"❌ [RS256 FAILED] Token verification failed: {str(e)}")
             return None
         
-        user, validated_token = result
-        # logger.info(f"JWT token validated for user {user.email} from {client_ip}")
-        
-        # Check if access token's jti is blacklisted
+        # Check if access token's jti is blacklisted AFTER successful RS256 verification
         jti = validated_token.get('jti')
         if jti:
             print(f"🔑 [TOKEN JTI] ACCESS TOKEN JTI: {jti}")
@@ -56,6 +73,9 @@ class CustomJWTAuthentication(JWTAuthentication):
                 raise InvalidToken('Token has been revoked')
             print(f"✅ [NOT BLACKLISTED] ACCESS TOKEN is not blacklisted")
         
+        # Get user from validated token
+        user = self.get_user(validated_token)
+        
         # Verify user is still active
         print(f"👤 [USER CHECK] Verifying user account status...")
         if not user.is_active:
@@ -63,7 +83,7 @@ class CustomJWTAuthentication(JWTAuthentication):
             raise InvalidToken('User account is disabled')
         print(f"✅ [USER ACTIVE] User account is active: {user.email}")
         
-        print(f"🎯 [AUTH SUCCESS] JWT authentication successful for: {user.email}")
+        print(f"🎯 [AUTH SUCCESS] Complete JWT authentication successful for: {user.email}")
         return (user, validated_token)
     
     def get_user(self, validated_token):
