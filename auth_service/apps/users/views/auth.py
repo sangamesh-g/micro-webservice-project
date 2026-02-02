@@ -6,7 +6,7 @@ from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
 from drf_spectacular.utils import extend_schema, OpenApiExample
 # import logging
 from ..serializers.register import RegisterSerializer
-from ..serializers.login import LoginSerializer, LogoutRequestSerializer
+from ..serializers.login import LoginSerializer, LogoutRequestSerializer, RefreshTokenSerializer
 from ..serializers.custom_token import (
     login_user,
     refresh_user_tokens,
@@ -14,6 +14,7 @@ from ..serializers.custom_token import (
     logout_user
 )
 from rest_framework.renderers import JSONRenderer, BrowsableAPIRenderer
+from common.authentication.jwt import CustomJWTAuthentication
 
 # Get loggers
 # logger = logging.getLogger('apps.users.views')
@@ -234,6 +235,7 @@ class RefreshTokenView(APIView):
     Token refresh - validates refresh token and issues new tokens
     """
     permission_classes = []
+    serializer_class = RefreshTokenSerializer
     renderer_classes = [JSONRenderer, BrowsableAPIRenderer]
     
     @extend_schema(
@@ -241,16 +243,7 @@ class RefreshTokenView(APIView):
         summary='Refresh JWT Token',
         description='Exchange a valid refresh token for new access and refresh tokens',
         tags=['Authentication'],
-        request={
-            'type': 'object',
-            'properties': {
-                'refresh': {
-                    'type': 'string',
-                    'description': 'Valid JWT refresh token'
-                }
-            },
-            'required': ['refresh']
-        },
+        request=RefreshTokenSerializer,
         responses={
             200: {
                 'type': 'object',

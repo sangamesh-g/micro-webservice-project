@@ -43,9 +43,22 @@ class LoginSerializer(serializers.Serializer):
             raise serializers.ValidationError('Must include email/username and password')
 
 
-from rest_framework import serializers
+class RefreshTokenSerializer(serializers.Serializer):
+    """
+    Serializer for token refresh requests.
+    Accepts a valid refresh token and returns new access and refresh tokens.
+    """
+    refresh = serializers.CharField(
+        help_text="Valid JWT refresh token",
+        write_only=True
+    )
+
 
 class LogoutRequestSerializer(serializers.Serializer):
+    """
+    Serializer for logout requests.
+    Accepts a refresh token to blacklist along with optional access token.
+    """
     refresh = serializers.CharField(
         help_text="JWT refresh token to blacklist"
     )
