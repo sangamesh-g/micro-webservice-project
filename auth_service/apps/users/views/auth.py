@@ -374,13 +374,16 @@ class LogoutView(APIView):
             )
 
         try:
-            # Extract access token from Authorization header
+            # Extract access token from Authorization header for immediate blacklisting
             access_token = None
             auth_header = request.META.get('HTTP_AUTHORIZATION', '')
             if auth_header.startswith('Bearer '):
                 access_token = auth_header.split(' ')[1]
+                print(f"🔓 [LOGOUT] Access token extracted for blacklisting: {access_token[:20]}...")
+            else:
+                print(f"ℹ️ [LOGOUT] No Authorization header found - only refresh token will be blacklisted")
             
-            # Use logout helper from custom_token
+            # Use logout helper from custom_token - blacklists both tokens
             logout_user(refresh_token, access_token)
             
             return Response(

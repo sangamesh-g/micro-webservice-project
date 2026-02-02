@@ -255,16 +255,25 @@ def logout_user(refresh_token_str, access_token_str=None):
         print(f"⚠️ [REFRESH FAILED] Failed to process REFRESH TOKEN: {str(e)}")
         pass
     
-    # Blacklist access token if provided
+    # Blacklist access token if provided - CRITICAL for immediate logout security
     if access_token_str:
         print(f"🔓 [ACCESS TOKEN] Processing ACCESS TOKEN for blacklisting...")
         try:
+            # Decode access token to get its JTI
             access = AccessToken(access_token_str)
             access_jti = access['jti']
             print(f"🔑 [ACCESS JTI] ACCESS TOKEN JTI: {access_jti}")
             
-            BlacklistedToken.objects.get_or_create(jti=access['jti'])
+            # Add access token JTI to blacklist
+            BlacklistedToken.objects.get_or_create(jti=access_jti)
             print(f"🛡️ [BLACKLISTED] ACCESS TOKEN added to blacklist")
+            
+            # Verify blacklisting worked
+            if BlacklistedToken.objects.filter(jti=access_jti).exists():
+                print(f"✅ [VERIFIED] ACCESS TOKEN blacklisting confirmed")
+            else:
+                print(f"❌ [ERROR] ACCESS TOKEN blacklisting failed")
+                
         except Exception as e:
             print(f"⚠️ [ACCESS FAILED] Failed to process ACCESS TOKEN: {str(e)}")
             pass
