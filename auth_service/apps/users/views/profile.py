@@ -1,11 +1,6 @@
-from rest_framework import generics, status, permissions
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework import status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.shortcuts import get_object_or_404
-from django.contrib.auth import get_user_model
-from django.db.models import Q
-from django.utils import timezone
 from drf_spectacular.utils import extend_schema, OpenApiExample
 
 from apps.users.models.profile import UserProfile
@@ -15,8 +10,6 @@ from apps.users.serializers.profile import (
 )
 from common.authentication.jwt import CustomJWTAuthentication
 from common.throttling import ProfileRateThrottle
-
-User = get_user_model()
 
 
 class UserProfileView(APIView):
@@ -35,8 +28,35 @@ class UserProfileView(APIView):
         tags=['Profile'],
         responses={
             200: UserProfileSerializer,
-            404: {'type': 'object', 'properties': {'detail': {'type': 'string'}}}
-        }
+            401: {'type': 'object', 'properties': {'detail': {'type': 'string', 'description': 'Authentication required'}}},
+            403: {'type': 'object', 'properties': {'detail': {'type': 'string', 'description': 'Permission denied'}}},
+            404: {'type': 'object', 'properties': {'detail': {'type': 'string', 'description': 'Profile not found'}}}
+        },
+        examples=[
+            OpenApiExample(
+                'Get Profile Response',
+                summary='Successful profile retrieval',
+                value={
+                    'id': 1,
+                    'user_id': 1,
+                    'bio': 'User biography',
+                    'avatar': 'http://example.com/avatar.jpg',
+                    'phone': '+1234567890',
+                    'location': 'New York, NY',
+                    'website': 'https://example.com',
+                    'created_at': '2026-02-02T10:00:00Z',
+                    'updated_at': '2026-02-02T10:00:00Z'
+                },
+                response_only=True,
+            ),
+            OpenApiExample(
+                'Profile Not Found',
+                summary='Profile does not exist',
+                value={'detail': 'Profile not found. Create a profile first.'},
+                response_only=True,
+                status_codes=['404'],
+            )
+        ]
     )
     def get(self, request):
         """Get current user's profile"""
@@ -58,8 +78,49 @@ class UserProfileView(APIView):
         request=UserProfileCreateUpdateSerializer,
         responses={
             201: UserProfileSerializer,
-            400: {'type': 'object', 'properties': {'detail': {'type': 'string'}}}
-        }
+            400: {'type': 'object', 'properties': {'detail': {'type': 'string'}}},
+            401: {'type': 'object', 'properties': {'detail': {'type': 'string', 'description': 'Authentication required'}}},
+            403: {'type': 'object', 'properties': {'detail': {'type': 'string', 'description': 'Permission denied'}}},
+            500: {'type': 'object', 'properties': {'detail': {'type': 'string', 'description': 'Server error'}}}
+        },
+        examples=[
+            OpenApiExample(
+                'Create Profile Request',
+                summary='Create new user profile',
+                value={
+                    'bio': 'User biography',
+                    'avatar': 'http://example.com/avatar.jpg',
+                    'phone': '+1234567890',
+                    'location': 'New York, NY',
+                    'website': 'https://example.com'
+                },
+                request_only=True,
+            ),
+            OpenApiExample(
+                'Create Profile Response',
+                summary='Successfully created profile',
+                value={
+                    'id': 1,
+                    'user_id': 1,
+                    'bio': 'User biography',
+                    'avatar': 'http://example.com/avatar.jpg',
+                    'phone': '+1234567890',
+                    'location': 'New York, NY',
+                    'website': 'https://example.com',
+                    'created_at': '2026-02-02T10:00:00Z',
+                    'updated_at': '2026-02-02T10:00:00Z'
+                },
+                response_only=True,
+                status_codes=['201'],
+            ),
+            OpenApiExample(
+                'Profile Already Exists',
+                summary='Cannot create duplicate profile',
+                value={'detail': 'Profile already exists. Use PUT to update.'},
+                response_only=True,
+                status_codes=['400'],
+            )
+        ]
     )
     def post(self, request):
         """Create user profile"""
@@ -86,13 +147,44 @@ class UserProfileView(APIView):
     @extend_schema(
         operation_id='profile_update',
         summary='Update User Profile',
-        description='Update the current user profile',
+        description='Update the current user profile (partially or completely)',
         tags=['Profile'],
         request=UserProfileCreateUpdateSerializer,
         responses={
             200: UserProfileSerializer,
-            400: {'type': 'object', 'properties': {'detail': {'type': 'string'}}}
-        }
+            400: {'type': 'object', 'properties': {'detail': {'type': 'string'}}},
+            401: {'type': 'object', 'properties': {'detail': {'type': 'string', 'description': 'Authentication required'}}},
+            403: {'type': 'object', 'properties': {'detail': {'type': 'string', 'description': 'Permission denied'}}},
+            500: {'type': 'object', 'properties': {'detail': {'type': 'string', 'description': 'Server error'}}}
+        },
+        examples=[
+            OpenApiExample(
+                'Update Profile Request',
+                summary='Update user profile (partial)',
+                description='You can send any combination of fields to update',
+                value={
+                    'bio': 'Updated biography',
+                    'phone': '+9876543210'
+                },
+                request_only=True,
+            ),
+            OpenApiExample(
+                'Update Profile Response',
+                summary='Successfully updated profile',
+                value={
+                    'id': 1,
+                    'user_id': 1,
+                    'bio': 'Updated biography',
+                    'avatar': 'http://example.com/avatar.jpg',
+                    'phone': '+9876543210',
+                    'location': 'New York, NY',
+                    'website': 'https://example.com',
+                    'created_at': '2026-02-02T10:00:00Z',
+                    'updated_at': '2026-02-02T11:00:00Z'
+                },
+                response_only=True,
+            )
+        ]
     )
     def put(self, request):
         """Update user profile"""

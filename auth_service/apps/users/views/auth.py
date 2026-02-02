@@ -14,7 +14,6 @@ from ..serializers.custom_token import (
     logout_user
 )
 from rest_framework.renderers import JSONRenderer, BrowsableAPIRenderer
-from common.authentication.jwt import CustomJWTAuthentication
 
 # Get loggers
 # logger = logging.getLogger('apps.users.views')
@@ -60,20 +59,37 @@ class LoginView(GenericAPIView):
             200: {
                 'type': 'object',
                 'properties': {
-                    'access_token': {'type': 'string', 'description': 'JWT access token'},
-                    'refresh_token': {'type': 'string', 'description': 'JWT refresh token'},
-                    'user_id': {'type': 'integer', 'description': 'User ID'},
-                    'email': {'type': 'string', 'description': 'User email'},
-                    'first_name': {'type': 'string', 'description': 'User first name'},
-                    'last_name': {'type': 'string', 'description': 'User last name'},
-                    'roles': {'type': 'array', 'items': {'type': 'string'}, 'description': 'User roles'},
-                    'permissions': {'type': 'array', 'items': {'type': 'string'}, 'description': 'User permissions'}
+                    'message': {'type': 'string', 'description': 'Success message'},
+                    'tokens': {
+                        'type': 'object',
+                        'properties': {
+                            'access': {'type': 'string', 'description': 'JWT access token'},
+                            'refresh': {'type': 'string', 'description': 'JWT refresh token'}
+                        }
+                    },
+                    'user': {
+                        'type': 'object',
+                        'properties': {
+                            'id': {'type': 'string', 'description': 'User ID'},
+                            'email': {'type': 'string', 'description': 'User email'},
+                            'username': {'type': 'string', 'description': 'Username'},
+                            'full_name': {'type': 'string', 'description': 'User full name'},
+                            'is_staff': {'type': 'boolean', 'description': 'Is staff status'}
+                        }
+                    }
                 }
             },
             400: {
                 'type': 'object',
                 'properties': {
-                    'error': {'type': 'string', 'description': 'Error message'}
+                    'identifier': {'type': 'array', 'items': {'type': 'string'}},
+                    'password': {'type': 'array', 'items': {'type': 'string'}}
+                }
+            },
+            500: {
+                'type': 'object',
+                'properties': {
+                    'detail': {'type': 'string', 'description': 'Error message'}
                 }
             }
         },
@@ -93,14 +109,18 @@ class LoginView(GenericAPIView):
                 summary='Successful login response',
                 description='Response with JWT tokens and user info',
                 value={
-                    'access_token': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...',
-                    'refresh_token': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...',
-                    'user_id': 1,
-                    'email': 'user@example.com',
-                    'first_name': 'John',
-                    'last_name': 'Doe',
-                    'roles': ['user'],
-                    'permissions': ['users.view']
+                    'message': 'Login successful',
+                    'tokens': {
+                        'access': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...',
+                        'refresh': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...'
+                    },
+                    'user': {
+                        'id': '1',
+                        'email': 'user@example.com',
+                        'username': 'user',
+                        'full_name': 'John Doe',
+                        'is_staff': False
+                    }
                 },
                 response_only=True,
             )
@@ -159,8 +179,8 @@ class RegisterView(GenericAPIView):
                     'tokens': {
                         'type': 'object',
                         'properties': {
-                            'access_token': {'type': 'string', 'description': 'JWT access token'},
-                            'refresh_token': {'type': 'string', 'description': 'JWT refresh token'}
+                            'access': {'type': 'string', 'description': 'JWT access token'},
+                            'refresh': {'type': 'string', 'description': 'JWT refresh token'}
                         }
                     },
                     'user': {
@@ -169,7 +189,8 @@ class RegisterView(GenericAPIView):
                             'id': {'type': 'string', 'description': 'User ID'},
                             'email': {'type': 'string', 'description': 'User email'},
                             'username': {'type': 'string', 'description': 'Username'},
-                            'full_name': {'type': 'string', 'description': 'User full name'}
+                            'full_name': {'type': 'string', 'description': 'User full name'},
+                            'is_staff': {'type': 'boolean', 'description': 'Is staff status'}
                         }
                     }
                 }
@@ -177,7 +198,15 @@ class RegisterView(GenericAPIView):
             400: {
                 'type': 'object',
                 'properties': {
-                    'error': {'type': 'string', 'description': 'Validation error'}
+                    'email': {'type': 'array', 'items': {'type': 'string'}},
+                    'username': {'type': 'array', 'items': {'type': 'string'}},
+                    'password': {'type': 'array', 'items': {'type': 'string'}}
+                }
+            },
+            500: {
+                'type': 'object',
+                'properties': {
+                    'detail': {'type': 'string', 'description': 'Error message'}
                 }
             }
         },
@@ -194,6 +223,26 @@ class RegisterView(GenericAPIView):
                     'last_name': 'Doe'
                 },
                 request_only=True,
+            ),
+            OpenApiExample(
+                'Registration Response',
+                summary='Successful registration response',
+                description='Response with JWT tokens and user info',
+                value={
+                    'message': 'Registration successful',
+                    'tokens': {
+                        'access': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...',
+                        'refresh': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...'
+                    },
+                    'user': {
+                        'id': '1',
+                        'email': 'newuser@example.com',
+                        'username': 'newuser',
+                        'full_name': 'John Doe',
+                        'is_staff': False
+                    }
+                },
+                response_only=True,
             )
         ]
     )
@@ -264,6 +313,12 @@ class RefreshTokenView(APIView):
                 'properties': {
                     'detail': {'type': 'string', 'description': 'Invalid or expired token'}
                 }
+            },
+            500: {
+                'type': 'object',
+                'properties': {
+                    'detail': {'type': 'string', 'description': 'Token refresh failed'}
+                }
             }
         },
         examples=[
@@ -272,6 +327,16 @@ class RefreshTokenView(APIView):
                 summary='Token refresh request',
                 value={'refresh': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...'},
                 request_only=True,
+            ),
+            OpenApiExample(
+                'Refresh Response',
+                summary='Successful refresh response',
+                value={
+                    'message': 'Token refreshed successfully',
+                    'access': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...',
+                    'refresh': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...'
+                },
+                response_only=True,
             )
         ]
     )
@@ -353,6 +418,12 @@ class LogoutView(APIView):
                 summary='User logout request',
                 value={'refresh': 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9...'},
                 request_only=True,
+            ),
+            OpenApiExample(
+                'Logout Response',
+                summary='Successful logout response',
+                value={'message': 'Logout successful - all tokens revoked'},
+                response_only=True,
             )
         ]
     )
@@ -374,7 +445,7 @@ class LogoutView(APIView):
                 access_token = auth_header.split(' ')[1]
                 print(f"🔓 [LOGOUT] Access token extracted for blacklisting: {access_token[:20]}...")
             else:
-                print(f"ℹ️ [LOGOUT] No Authorization header found - only refresh token will be blacklisted")
+                print("ℹ️ [LOGOUT] No Authorization header found - only refresh token will be blacklisted")
             
             # Use logout helper from custom_token - blacklists both tokens
             logout_user(refresh_token, access_token)
