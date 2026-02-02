@@ -123,6 +123,8 @@ class UserDetailedSerializer(serializers.ModelSerializer):
     def get_recent_activities(self, obj):
         """Get list of recent user activities"""
         return []  # Implement based on your activity tracking model
+
+class UserUpdateSerializer(serializers.ModelSerializer):
     """
     Serializer for updating basic user information.
     """

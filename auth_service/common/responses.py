@@ -1,17 +1,71 @@
 """
 Common API response utilities for consistent response formatting
+
+WHERE IT WORKS:
+- Django REST Framework Views (APIView, ViewSets, Generic Views)
+- Custom middleware for error handling
+- Exception handlers in settings.py
+- Serializer validation methods
+- Signal handlers and background tasks
+- Custom authentication backends
+- Permission classes
+
+WHEN IT WORKS:
+- Request/Response cycle in DRF
+- During view processing (GET, POST, PUT, DELETE, PATCH)
+- Exception handling (try/catch blocks)
+- Validation failures (serializer.is_valid() = False)
+- Authentication failures (invalid tokens, wrong credentials)
+- Authorization failures (permission denied)
+- Database operation errors
+- External API call failures
+- File upload/download operations
+
+HOW TO USE:
+- Import: from common.responses import APIResponse, AuthResponse, ValidationResponse
+- Replace manual Response() calls with these utilities
+- Consistent JSON structure across all endpoints
+- Automatic logging integration
+- Standardized error codes for frontend handling
+
+INTEGRATION POINTS:
+- Views: Return these responses instead of manual Response objects
+- Middleware: Use in process_exception() and process_response()
+- Exception Handler: settings.REST_FRAMEWORK['EXCEPTION_HANDLER']
+- Serializers: Return in custom validation methods
+- Authentication: Use in JWT authentication backend failures
+- Permissions: Use in permission_denied scenarios
 """
 
 from rest_framework.response import Response
 from rest_framework import status
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, Optional
 import logging
 
-logger = logging.getLogger('apps.users')
+logger = logging.getLogger('common.responses')
 
 class APIResponse:
     """
     Standardized API response class for consistent response formatting
+    
+    WHERE TO USE:
+    - All DRF views (LoginView, RegisterView, etc.)
+    - Custom middleware error handling
+    - Exception handlers
+    - Async task results
+    - Webhook responses
+    
+    WHEN TO USE:
+    - Successful operations (data retrieval, creation, updates)
+    - Client errors (validation, authentication, permissions)
+    - Server errors (database issues, external API failures)
+    - Paginated data responses
+    - Generic error scenarios
+    
+    REPLACES:
+    - Manual Response(data, status=status.HTTP_200_OK)
+    - Inconsistent error message formats
+    - Ad-hoc response structures
     """
     
     @staticmethod
@@ -227,6 +281,31 @@ class APIResponse:
 class AuthResponse:
     """
     Authentication-specific response utilities
+    
+    WHERE TO USE:
+    - LoginView POST method
+    - RegisterView POST method  
+    - RefreshTokenView POST method
+    - LogoutView POST method
+    - JWT authentication backend
+    - Custom authentication middleware
+    - Password reset flows
+    
+    WHEN TO USE:
+    - User successfully logs in
+    - User successfully registers
+    - Token refresh operations
+    - User logout operations
+    - Authentication failures (wrong password, disabled account)
+    - Token validation failures (expired, invalid, blacklisted)
+    - Authorization failures
+    
+    SCENARIOS:
+    - POST /auth/login/ → login_success() or invalid_credentials()
+    - POST /auth/register/ → registration_success() or email_already_exists()
+    - POST /auth/refresh/ → token_refresh_success() or token_invalid()
+    - POST /auth/logout/ → logout_success()
+    - JWT middleware → token_blacklisted() or account_disabled()
     """
     
     @staticmethod
@@ -350,11 +429,167 @@ class AuthResponse:
         return APIResponse.authentication_error(
             message="Token has been revoked"
         )
+    
+    @staticmethod
+    def token_required() -> Response:
+        """
+        Create a token required response
+        
+        Returns:
+            DRF Response object
+        """
+        return APIResponse.authentication_error(
+            message="Refresh token is required"
+        )
+
+
+class ProfileResponse:
+    """
+    Profile-specific response utilities
+    
+    WHERE TO USE:
+    - UserProfileView GET/POST/PUT methods
+    - Profile serializer validation
+    - Profile signal handlers
+    - Profile service layer methods
+    
+    WHEN TO USE:
+    - User successfully retrieves profile
+    - User successfully creates profile
+    - User successfully updates profile
+    - Profile not found (404)
+    - Profile already exists (400)
+    - Profile update validation failures
+    
+    SCENARIOS:
+    - GET /profile/ → profile_retrieval_success()
+    - POST /profile/ → profile_creation_success()
+    - PUT /profile/ → profile_update_success()
+    - Profile doesn't exist → profile_not_found()
+    - Profile already exists → profile_already_exists()
+    """
+    
+    @staticmethod
+    def profile_retrieval_success(profile_data: Dict) -> Response:
+        """
+        Create a successful profile retrieval response
+        
+        WHERE: GET /api/profile/
+        WHEN: User retrieves their profile
+        
+        Args:
+            profile_data: Serialized profile data
+            
+        Returns:
+            DRF Response object
+        """
+        return APIResponse.success(
+            message="Profile retrieved successfully",
+            data=profile_data,
+            status_code=status.HTTP_200_OK
+        )
+    
+    @staticmethod
+    def profile_creation_success(profile_data: Dict) -> Response:
+        """
+        Create a successful profile creation response
+        
+        WHERE: POST /api/profile/
+        WHEN: User creates their profile for the first time
+        
+        Args:
+            profile_data: Serialized profile data
+            
+        Returns:
+            DRF Response object
+        """
+        return APIResponse.success(
+            message="Profile created successfully",
+            data=profile_data,
+            status_code=status.HTTP_201_CREATED
+        )
+    
+    @staticmethod
+    def profile_update_success(profile_data: Dict) -> Response:
+        """
+        Create a successful profile update response
+        
+        WHERE: PUT /api/profile/
+        WHEN: User updates their existing profile
+        
+        Args:
+            profile_data: Updated serialized profile data
+            
+        Returns:
+            DRF Response object
+        """
+        return APIResponse.success(
+            message="Profile updated successfully!!sangu",
+            data=profile_data,
+            status_code=status.HTTP_200_OK
+        )
+    
+    @staticmethod
+    def profile_not_found() -> Response:
+        """
+        Create a profile not found response
+        
+        WHERE: GET /api/profile/ when profile doesn't exist
+        WHEN: User has no profile yet
+        
+        Returns:
+            DRF Response object
+        """
+        return APIResponse.not_found_error(
+            message="Profile not found. Create a profile first."
+        )
+    
+    @staticmethod
+    def profile_already_exists() -> Response:
+        """
+        Create a profile already exists response
+        
+        WHERE: POST /api/profile/ when trying to create duplicate
+        WHEN: User tries to create profile but one already exists
+        
+        Returns:
+            DRF Response object
+        """
+        return APIResponse.validation_error(
+            message="Profile already exists. Use PUT to update.",
+            errors={"profile": ["A profile already exists for this user"]}
+        )
 
 
 class ValidationResponse:
     """
     Validation-specific response utilities
+    
+    WHERE TO USE:
+    - Serializer validation methods
+    - Form validation in views
+    - Custom field validators
+    - Model clean() methods
+    - Pre-save signal handlers
+    
+    WHEN TO USE:
+    - Registration form validation failures
+    - Profile update validation errors
+    - Password validation failures
+    - Email format/uniqueness validation
+    - Required field validation
+    - Custom business rule validation
+    
+    SCENARIOS:
+    - User tries to register with existing email → email_already_exists()
+    - Password and confirm password don't match → password_mismatch()
+    - Password doesn't meet complexity requirements → weak_password()
+    - Required field is missing → required_field()
+    - Custom validation fails in serializer.validate()
+    
+    INTEGRATION:
+    - if serializer.is_valid(): → process data
+    - else: → return ValidationResponse.validation_error()
     """
     
     @staticmethod
@@ -419,6 +654,31 @@ class ValidationResponse:
 def handle_exception_response(exception: Exception, context: str = "") -> Response:
     """
     Handle unexpected exceptions and return appropriate response
+    
+    WHERE TO USE:
+    - View try/catch blocks
+    - Custom exception middleware
+    - DRF exception handlers
+    - Signal handlers
+    - Async task error handling
+    - External API integration error handling
+    
+    WHEN TO USE:
+    - Database connection failures
+    - External API timeouts
+    - Unexpected validation errors
+    - File system errors
+    - Memory/resource exhaustion
+    - Third-party library exceptions
+    - Programming errors (unexpected None values, etc.)
+    
+    USAGE PATTERN:
+    try:
+        # risky operation
+        result = some_operation()
+        return APIResponse.success(data=result)
+    except Exception as e:
+        return handle_exception_response(e, "user_registration")
     
     Args:
         exception: The exception that occurred
