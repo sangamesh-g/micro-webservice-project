@@ -216,13 +216,15 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {
+    "DEFAULT_THROTTLE_RATES": {# after using all the requests in the limit it will give 429 error
         "anon": "100/day",  # Limit anonymous users to 100 requests per day
         "user": "1000/day",  # Limit authenticated users to 1000 requests per day
         "profile": "10/hour",  # Limit profile-related requests to 10 per hour
     },
 }
 
+
+#header will be sent only if permission is set to IsAuthenticated
 # DRF-Spectacular settings for Swagger UI
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Auth Service API',
