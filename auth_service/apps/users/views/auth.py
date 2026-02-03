@@ -51,6 +51,7 @@ class LoginView(GenericAPIView):
     User login - validates credentials and issues JWT tokens
     """
     permission_classes = []
+    authentication_classes = []
     # adds html form only for post and get methods in browsable api
     serializer_class = LoginSerializer
     renderer_classes = [JSONRenderer, BrowsableAPIRenderer]
@@ -179,6 +180,7 @@ class RegisterView(GenericAPIView):
     User registration - creates account and issues JWT tokens
     """
     permission_classes = []
+    authentication_classes = []
     serializer_class = RegisterSerializer
     renderer_classes = [JSONRenderer, BrowsableAPIRenderer]
     
@@ -325,6 +327,7 @@ class RefreshTokenView(APIView):
     """
     Token refresh - validates refresh token and issues new tokens
     """
+    authentication_classes = []
     permission_classes = []
     serializer_class = RefreshTokenSerializer
     renderer_classes = [JSONRenderer, BrowsableAPIRenderer]
@@ -425,6 +428,7 @@ class LogoutView(APIView):
     Note: This endpoint does not require authentication to allow
     logout even when access token is expired or already blacklisted
     """
+    authentication_classes = []
     permission_classes = []  # Public endpoint - no authentication required
 
     @extend_schema(
