@@ -502,6 +502,7 @@ def custom_exception_handler(exc, context):
     from rest_framework.response import Response
     from rest_framework.views import exception_handler
     
+    print(f"[EXC HANDLER] hit {exc.__class__.__name__}")
     # Call default exception handler first
     response = exception_handler(exc, context)
     
@@ -517,6 +518,40 @@ def custom_exception_handler(exc, context):
                 'method': context.get('request').method if context.get('request') else None,
             }
         )
+        # Normalize DRF response into our standard error format
+        from rest_framework.exceptions import APIException, ValidationError
+
+        errors = None
+        message = "An error occurred"
+        error_code = None
+        status_code = response.status_code
+
+        if isinstance(exc, ValidationFailedException):
+            message = str(exc.detail)
+            error_code = getattr(exc, "code", None) or exc.default_code
+            errors = exc.errors or response.data
+        elif isinstance(exc, ValidationError):
+            message = "Validation failed"
+            error_code = "validation_failed"
+            errors = response.data
+        elif isinstance(exc, APIException):
+            detail = exc.detail
+            if isinstance(detail, (list, dict)):
+                message = getattr(exc, "default_detail", message)
+                errors = detail
+            else:
+                message = str(detail)
+            error_code = getattr(exc, "default_code", None)
+
+        response.data = {
+            "success": False,
+            "message": message,
+            "error_code": error_code,
+            "status_code": status_code,
+        }
+        if errors is not None:
+            response.data["errors"] = errors
+        print(f"[EXC HANDLER] response.data={response.data}")
     else:
         # Handle non-DRF exceptions
         logger.error(
