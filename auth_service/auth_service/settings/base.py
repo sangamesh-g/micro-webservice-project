@@ -216,7 +216,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
-    'EXCEPTION_HANDLER': 'common.responses.handle_exception_response',
+    'EXCEPTION_HANDLER': 'common.exceptions.custom_exception_handler',
     "DEFAULT_THROTTLE_RATES": {# after using all the requests in the limit it will give 429 error
         "anon": "100/day",  # Limit anonymous users to 100 requests per day
         "user": "1000/day",  # Limit authenticated users to 1000 requests per day
