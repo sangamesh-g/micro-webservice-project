@@ -1,6 +1,5 @@
 from rest_framework.views import APIView
 from rest_framework.generics import GenericAPIView
-from rest_framework_simplejwt.exceptions import TokenError, InvalidToken
 from drf_spectacular.utils import extend_schema, OpenApiExample
 # import logging
 from ..serializers.register import RegisterSerializer
@@ -12,8 +11,15 @@ from ..serializers.custom_token import (
     logout_user
 )
 from rest_framework.renderers import JSONRenderer, BrowsableAPIRenderer
+from ..models.user import User
 # Import response utilities for consistent response formatting
-from common.responses import APIResponse, AuthResponse, ValidationResponse, handle_exception_response
+from common.responses import AuthResponse
+# Import custom exceptions for error handling
+from common.exceptions import (
+    ValidationFailedException,
+    DuplicateUserException,
+    TokenNotProvidedException
+)
 
 # Get loggers
 # logger = logging.getLogger('apps.users.views')
@@ -138,7 +144,7 @@ class LoginView(GenericAPIView):
         2. Call login_user() to generate JWT tokens
         3. Return AuthResponse.login_success() with tokens and user data
         
-        USES: AuthResponse.login_success(), AuthResponse.invalid_credentials()
+        USES: AuthResponse.login_success(), InvalidCredentialsException
         """
         serializer = LoginSerializer(data=request.data)
         
@@ -146,29 +152,24 @@ class LoginView(GenericAPIView):
         if serializer.is_valid():
             user = serializer.validated_data['user']
             
-            try:
-                # TOKEN GENERATION: Generate both access and refresh tokens
-                tokens = login_user(user)
-                
-                # Prepare user data to return
-                user_data = {
-                    'id': str(user.id),
-                    'email': user.email,
-                    'username': user.username,
-                    'full_name': user.full_name,
-                    'is_staff': user.is_staff
-                }
-                
-                # RETURN SUCCESS: Use AuthResponse for consistent formatting
-                return AuthResponse.login_success(tokens=tokens, user_data=user_data)
-                
-            except Exception as e:
-                # ERROR HANDLING: Use centralized exception handler
-                return handle_exception_response(e, "user_login")
+            # TOKEN GENERATION: Generate both access and refresh tokens
+            tokens = login_user(user)
+            
+            # Prepare user data to return
+            user_data = {
+                'id': str(user.id),
+                'email': user.email,
+                'username': user.username,
+                'full_name': user.full_name,
+                'is_staff': user.is_staff
+            }
+            
+            # RETURN SUCCESS: Use AuthResponse for consistent formatting
+            return AuthResponse.login_success(tokens=tokens, user_data=user_data)
         
-        # VALIDATION ERROR: Return validation errors using ValidationResponse
-        return APIResponse.validation_error(
-            message="Invalid login credentials",
+        # VALIDATION ERROR: Raise exception for invalid credentials
+        raise ValidationFailedException(
+            detail="Invalid login credentials",
             errors=serializer.errors
         )
 
@@ -276,42 +277,46 @@ class RegisterView(GenericAPIView):
         3. Call get_tokens_for_user() to generate JWT tokens
         4. Return AuthResponse.registration_success() with tokens and user data
         
-        USES: AuthResponse.registration_success(), ValidationResponse.email_already_exists()
+        USES: AuthResponse.registration_success(), DuplicateUserException, ValidationFailedException
         """
         serializer = RegisterSerializer(data=request.data)
         
         # VALIDATION: Check if registration data is valid
         if serializer.is_valid():
+            # Check if email already exists
+            if User.objects.filter(email=serializer.validated_data.get('email')).exists():
+                raise DuplicateUserException(
+                    detail="A user with this email already exists",
+                    field="email"
+                )
+            
+            # Check if username already exists
+            if User.objects.filter(username=serializer.validated_data.get('username')).exists():
+                raise DuplicateUserException(
+                    detail="Username is already taken",
+                    field="username"
+                )
+            
             user = serializer.save()
             
-            try:
-                # TOKEN GENERATION: Generate tokens for newly created user
-                tokens = get_tokens_for_user(user)
-                
-                # Prepare user data to return
-                user_data = {
-                    'id': str(user.id),
-                    'email': user.email,
-                    'username': user.username,
-                    'full_name': user.full_name,
-                    'is_staff': user.is_staff
-                }
-                
-                # RETURN SUCCESS: Use AuthResponse for consistent formatting
-                return AuthResponse.registration_success(tokens=tokens, user_data=user_data)
-                
-            except Exception as e:
-                user.delete()  # cleanup if token generation fails
-                # ERROR HANDLING: Use centralized exception handler
-                return handle_exception_response(e, "user_registration")
+            # TOKEN GENERATION: Generate tokens for newly created user
+            tokens = get_tokens_for_user(user)
+            
+            # Prepare user data to return
+            user_data = {
+                'id': str(user.id),
+                'email': user.email,
+                'username': user.username,
+                'full_name': user.full_name,
+                'is_staff': user.is_staff
+            }
+            
+            # RETURN SUCCESS: Use AuthResponse for consistent formatting
+            return AuthResponse.registration_success(tokens=tokens, user_data=user_data)
         
-        # VALIDATION ERROR: Return validation errors using ValidationResponse
-        # Check if email already exists error
-        if 'email' in serializer.errors:
-            return ValidationResponse.email_already_exists()
-        
-        return APIResponse.validation_error(
-            message="Registration validation failed",
+        # VALIDATION ERROR: Raise exception for validation failures
+        raise ValidationFailedException(
+            detail="Registration validation failed",
             errors=serializer.errors
         )
 
@@ -391,34 +396,25 @@ class RefreshTokenView(APIView):
         4. Return AuthResponse.token_refresh_success() with new tokens
         
         ERROR SCENARIOS:
-        - No refresh token provided → AuthResponse.token_required()
-        - Invalid/expired token → AuthResponse.token_invalid()
-        - Token has been blacklisted → AuthResponse.token_blacklisted()
+        - No refresh token provided → TokenNotProvidedException
+        - Invalid/expired token → TokenExpiredException
+        - Token has been blacklisted → TokenBlacklistedException
         
-        USES: AuthResponse.token_refresh_success(), AuthResponse.token_invalid()
+        USES: AuthResponse.token_refresh_success(), TokenNotProvidedException, TokenExpiredException, TokenBlacklistedException
         """
         refresh_token = request.data.get('refresh')
         
         # VALIDATION: Check if refresh token is provided
         if not refresh_token:
-            return AuthResponse.token_required()
+            raise TokenNotProvidedException(
+                detail="Refresh token is required"
+            )
         
-        try:
-            # TOKEN REFRESH: Generate new access and refresh tokens
-            tokens = refresh_user_tokens(refresh_token)
-            
-            # RETURN SUCCESS: Use AuthResponse for consistent formatting
-            return AuthResponse.token_refresh_success(tokens=tokens)
-            
-        except TokenError:
-            # TOKEN ERROR: Invalid or expired token
-            return AuthResponse.token_invalid()
-        except InvalidToken:
-            # INVALID TOKEN: Could be blacklisted or tampered
-            return AuthResponse.token_invalid()
-        except Exception as e:
-            # UNEXPECTED ERROR: Use centralized exception handler
-            return handle_exception_response(e, "token_refresh")
+        # TOKEN REFRESH: Generate new access and refresh tokens
+        tokens = refresh_user_tokens(refresh_token)
+        
+        # RETURN SUCCESS: Use AuthResponse for consistent formatting
+        return AuthResponse.token_refresh_success(tokens=tokens)
 
 
 class LogoutView(APIView):
@@ -486,35 +482,32 @@ class LogoutView(APIView):
         4. Return AuthResponse.logout_success()
         
         ERROR SCENARIOS:
-        - No refresh token provided → AuthResponse.token_required()
+        - No refresh token provided → TokenNotProvidedException
         - Token already blacklisted → Still return success (idempotent)
-        - Database error blacklisting tokens → handle_exception_response()
+        - Database error blacklisting tokens → Exception raised and handled
         
-        USES: AuthResponse.logout_success(), AuthResponse.token_required()
+        USES: AuthResponse.logout_success(), TokenNotProvidedException
         IDEMPOTENT: Logout can be called multiple times safely
         """
         refresh_token = request.data.get("refresh")
         
         # VALIDATION: Check if refresh token is provided
         if not refresh_token:
-            return AuthResponse.token_required()
+            raise TokenNotProvidedException(
+                detail="Refresh token is required for logout"
+            )
 
-        try:
-            # Extract access token from Authorization header for blacklisting
-            access_token = None
-            auth_header = request.META.get('HTTP_AUTHORIZATION', '')
-            if auth_header.startswith('Bearer '):
-                access_token = auth_header.split(' ')[1]
-                print(f"🔓 [LOGOUT] Access token extracted for blacklisting: {access_token[:20]}...")
-            else:
-                print("ℹ️ [LOGOUT] No Authorization header found - only refresh token will be blacklisted")
-            
-            # TOKEN BLACKLIST: Blacklist both refresh and access tokens
-            logout_user(refresh_token, access_token)
-            
-            # RETURN SUCCESS: Use AuthResponse for consistent formatting
-            return AuthResponse.logout_success()
-            
-        except Exception as e:
-            # ERROR HANDLING: Use centralized exception handler
-            return handle_exception_response(e, "user_logout")
+        # Extract access token from Authorization header for blacklisting
+        access_token = None
+        auth_header = request.META.get('HTTP_AUTHORIZATION', '')
+        if auth_header.startswith('Bearer '):
+            access_token = auth_header.split(' ')[1]
+            print(f"🔓 [LOGOUT] Access token extracted for blacklisting: {access_token[:20]}...")
+        else:
+            print("ℹ️ [LOGOUT] No Authorization header found - only refresh token will be blacklisted")
+        
+        # TOKEN BLACKLIST: Blacklist both refresh and access tokens
+        logout_user(refresh_token, access_token)
+        
+        # RETURN SUCCESS: Use AuthResponse for consistent formatting
+        return AuthResponse.logout_success()

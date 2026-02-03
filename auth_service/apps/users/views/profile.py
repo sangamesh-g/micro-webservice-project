@@ -11,6 +11,12 @@ from common.authentication.jwt import CustomJWTAuthentication
 from common.throttling import ProfileRateThrottle
 # Import response utilities for consistent response formatting
 from common.responses import APIResponse, ProfileResponse, handle_exception_response
+# Import custom exceptions for error handling
+from common.exceptions import (
+    ProfileNotFound,
+    ValidationFailedException,
+    ProfileAlreadyExists
+)
 
 
 class UserProfileView(APIView):
@@ -72,22 +78,21 @@ class UserProfileView(APIView):
         
         ERROR SCENARIOS:
         - User not authenticated → DRF returns 401 automatically
-        - Profile doesn't exist → ProfileResponse.profile_not_found()
-        - Database error → handle_exception_response()
+        - Profile doesn't exist → ProfileNotFound exception
         
-        USES: ProfileResponse.profile_retrieval_success(), ProfileResponse.profile_not_found()
+        USES: ProfileResponse.profile_retrieval_success(), ProfileNotFound
         """
         try:
             profile = request.user.profile
-            serializer = UserProfileSerializer(profile)
-            # RETURN SUCCESS: Use ProfileResponse for consistent formatting
-            return ProfileResponse.profile_retrieval_success(profile_data=serializer.data)
         except UserProfile.DoesNotExist:
             # NOT FOUND: Profile doesn't exist yet
-            return ProfileResponse.profile_not_found()
-        except Exception as e:
-            # ERROR HANDLING: Use centralized exception handler
-            return handle_exception_response(e, "get_user_profile")
+            raise ProfileNotFound(
+                detail="Profile not found. Create a profile first."
+            )
+        
+        serializer = UserProfileSerializer(profile)
+        # RETURN SUCCESS: Use ProfileResponse for consistent formatting
+        return ProfileResponse.profile_retrieval_success(profile_data=serializer.data)
     
     @extend_schema(
         operation_id='profile_create',
@@ -147,6 +152,13 @@ class UserProfileView(APIView):
         
         WHERE: POST /api/profile/
         WHEN: Authenticated user creates their profile for the first time
+        """
+    def post(self, request):
+        """
+        CREATE USER PROFILE ENDPOINT
+        
+        WHERE: POST /api/profile/
+        WHEN: Authenticated user creates their profile for the first time
         RESPONSE FLOW:
         1. Check if profile already exists for user
         2. Validate profile data using UserProfileCreateUpdateSerializer
@@ -155,32 +167,29 @@ class UserProfileView(APIView):
         
         ERROR SCENARIOS:
         - User not authenticated → DRF returns 401 automatically
-        - Profile already exists → ProfileResponse.profile_already_exists()
-        - Validation fails → APIResponse.validation_error()
-        - Database error → handle_exception_response()
+        - Profile already exists → ProfileAlreadyExists exception
+        - Validation fails → ValidationFailedException exception
         
-        USES: ProfileResponse.profile_creation_success(), ProfileResponse.profile_already_exists()
+        USES: ProfileResponse.profile_creation_success(), ProfileAlreadyExists, ValidationFailedException
         """
-        try:
-            # Check if profile already exists
-            if hasattr(request.user, 'profile'):
-                return ProfileResponse.profile_already_exists()
-            
-            serializer = UserProfileCreateUpdateSerializer(data=request.data)
-            # VALIDATION: Check if profile data is valid
-            if serializer.is_valid():
-                profile = serializer.save(user=request.user)
-                response_serializer = UserProfileSerializer(profile)
-                # RETURN SUCCESS: Use ProfileResponse for consistent formatting
-                return ProfileResponse.profile_creation_success(profile_data=response_serializer.data)
-            # VALIDATION ERROR: Return validation errors
-            return APIResponse.validation_error(
-                message="Profile creation validation failed",
+        # Check if profile already exists
+        if hasattr(request.user, 'profile'):
+            raise ProfileAlreadyExists(
+                detail="Profile already exists. Use PUT to update."
+            )
+        
+        serializer = UserProfileCreateUpdateSerializer(data=request.data)
+        # VALIDATION: Check if profile data is valid
+        if not serializer.is_valid():
+            raise ValidationFailedException(
+                detail="Profile creation validation failed",
                 errors=serializer.errors
             )
-        except Exception as e:
-            # ERROR HANDLING: Use centralized exception handler
-            return handle_exception_response(e, "create_user_profile")
+        
+        profile = serializer.save(user=request.user)
+        response_serializer = UserProfileSerializer(profile)
+        # RETURN SUCCESS: Use ProfileResponse for consistent formatting
+        return ProfileResponse.profile_creation_success(profile_data=response_serializer.data)
     
     @extend_schema(
         operation_id='profile_update',
@@ -243,26 +252,21 @@ class UserProfileView(APIView):
         
         ERROR SCENARIOS:
         - User not authenticated → DRF returns 401 automatically
-        - Validation fails → APIResponse.validation_error()
-        - Database error → handle_exception_response()
+        - Validation fails → ValidationFailedException exception
         
-        USES: ProfileResponse.profile_update_success()
+        USES: ProfileResponse.profile_update_success(), ValidationFailedException
         """
-        try:
-            profile, created = UserProfile.objects.get_or_create(user=request.user)
-            serializer = UserProfileCreateUpdateSerializer(profile, data=request.data, partial=True)
-            
-            # VALIDATION: Check if update data is valid
-            if serializer.is_valid():
-                profile = serializer.save()
-                response_serializer = UserProfileSerializer(profile)
-                # RETURN SUCCESS: Use ProfileResponse for consistent formatting
-                return ProfileResponse.profile_update_success(profile_data=response_serializer.data)
-            # VALIDATION ERROR: Return validation errors
-            return APIResponse.validation_error(
-                message="Profile update validation failed",
+        profile, created = UserProfile.objects.get_or_create(user=request.user)
+        serializer = UserProfileCreateUpdateSerializer(profile, data=request.data, partial=True)
+        
+        # VALIDATION: Check if update data is valid
+        if not serializer.is_valid():
+            raise ValidationFailedException(
+                detail="Profile update validation failed",
                 errors=serializer.errors
             )
-        except Exception as e:
-            # ERROR HANDLING: Use centralized exception handler
-            return handle_exception_response(e, "update_user_profile")
+        
+        profile = serializer.save()
+        response_serializer = UserProfileSerializer(profile)
+        # RETURN SUCCESS: Use ProfileResponse for consistent formatting
+        return ProfileResponse.profile_update_success(profile_data=response_serializer.data)

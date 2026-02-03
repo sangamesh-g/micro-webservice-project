@@ -5,6 +5,14 @@ from apps.users.models.blacklistedtokens import BlacklistedToken
 import jwt
 # import logging
 
+# Import custom exceptions
+from common.exceptions import (
+    InvalidTokenException,
+    TokenExpiredException,
+    UserNotFound,
+    AccountDisabledException
+)
+
 # Get loggers
 # logger = logging.getLogger('common.authentication')
 # security_logger = logging.getLogger('apps.users.authentication')
@@ -27,6 +35,10 @@ class CustomJWTAuthentication(JWTAuthentication):
     def authenticate(self, request):
         """
         Override authenticate to add explicit RS256 verification and blacklist checking
+        Raises custom exceptions for error scenarios:
+        - InvalidTokenException: Token is malformed or invalid
+        - TokenExpiredException: Token has expired
+        - AccountDisabledException: User account is disabled
         """
         print(f"===============================")
         print("revoked CustomJWTAuthentication.authenticate")
@@ -58,9 +70,11 @@ class CustomJWTAuthentication(JWTAuthentication):
             print(f"✅ [RS256 SUCCESS] Token signature verified with RS256")
             print(f"✅ [EXPIRY VALID] Token expiration validated")
             print(f"✅ [STRUCTURE VALID] Token structure validated")
-        except Exception as e:
+        except TokenError as e:
             print(f"❌ [RS256 FAILED] Token verification failed: {str(e)}")
-            return None
+            if 'expired' in str(e).lower():
+                raise TokenExpiredException(detail=str(e))
+            raise InvalidTokenException(detail=str(e))
         
         # Check if access token's jti is blacklisted AFTER successful RS256 verification
         jti = validated_token.get('jti')
@@ -70,17 +84,25 @@ class CustomJWTAuthentication(JWTAuthentication):
             from apps.users.models.blacklistedtokens import BlacklistedToken
             if BlacklistedToken.objects.filter(jti=jti).exists():
                 print(f"❌ [BLACKLISTED] ACCESS TOKEN is blacklisted - rejecting request")
-                raise InvalidToken('Token has been revoked')
+                raise InvalidTokenException(detail='Token has been revoked')
             print(f"✅ [NOT BLACKLISTED] ACCESS TOKEN is not blacklisted")
         
         # Get user from validated token
-        user = self.get_user(validated_token)
+        try:
+            user = self.get_user(validated_token)
+        except InvalidToken as e:
+            print(f"❌ [USER ERROR] Failed to get user: {str(e)}")
+            raise InvalidTokenException(detail=str(e))
         
         # Verify user is still active
         print(f"👤 [USER CHECK] Verifying user account status...")
         if not user.is_active:
             print(f"❌ [USER INACTIVE] User account is disabled: {user.email}")
-            raise InvalidToken('User account is disabled')
+            raise AccountDisabledException(
+                detail="User account is disabled",
+                user_id=user.id,
+                email=user.email
+            )
         print(f"✅ [USER ACTIVE] User account is active: {user.email}")
         
         print(f"🎯 [AUTH SUCCESS] Complete JWT authentication successful for: {user.email}")
@@ -128,6 +150,9 @@ def decode_token(token):
     """
     Utility function to decode and validate JWT token
     Returns dict with all custom claims
+    Raises:
+    - TokenExpiredException: Token has expired
+    - InvalidTokenException: Token is invalid
     
     Usage:
         claims = decode_token(access_token)
@@ -179,10 +204,10 @@ def decode_token(token):
         
     except jwt.ExpiredSignatureError:
         print(f"❌ [EXPIRED] Token has expired")
-        raise TokenError('Token has expired')
+        raise TokenExpiredException(detail='Token has expired')
     except jwt.InvalidTokenError as e:
         print(f"❌ [INVALID] Invalid token: {str(e)}")
-        raise InvalidToken(f'Invalid token: {str(e)}')
+        raise InvalidTokenException(detail=f'Invalid token: {str(e)}')
 
 
 def is_token_blacklisted(token_jti):
