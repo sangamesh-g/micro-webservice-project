@@ -502,22 +502,21 @@ def custom_exception_handler(exc, context):
     from rest_framework.response import Response
     from rest_framework.views import exception_handler
     
-    print(f"[EXC HANDLER] hit {exc.__class__.__name__}")
     # Call default exception handler first
     response = exception_handler(exc, context)
     
-    # Log the exception
+    # Log the exception with context
     if response is not None:
+        request = context.get('request')
+        user_info = 'anonymous'
+        if request and hasattr(request, 'user') and request.user.is_authenticated:
+            user_info = f"user_id={request.user.id}"
+        
+        path = request.path if request else 'unknown'
+        method = request.method if request else 'unknown'
+        
         logger.warning(
-            f"API Exception: {exc.__class__.__name__} - {exc.detail}",
-            extra={
-                'exception_type': exc.__class__.__name__,
-                'status_code': response.status_code,
-                'user': context.get('request').user if context.get('request') else None,
-                'path': context.get('request').path if context.get('request') else None,
-                'method': context.get('request').method if context.get('request') else None,
-            }
-        )
+            f\"Exception | {exc.__class__.__name__} | status={response.status_code} | \"\n            f\"path={path} | method={method} | user={user_info} | detail={exc.detail}\"\n        )
         # Normalize DRF response into our standard error format
         from rest_framework.exceptions import APIException, ValidationError
 

@@ -3,7 +3,7 @@ from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from django.conf import settings
 from apps.users.models.blacklistedtokens import BlacklistedToken
 import jwt
-# import logging
+import logging
 
 # Import custom exceptions
 from common.exceptions import (
@@ -13,9 +13,8 @@ from common.exceptions import (
     AccountDisabledException
 )
 
-# Get loggers
-# logger = logging.getLogger('common.authentication')
-# security_logger = logging.getLogger('apps.users.authentication')
+# Get logger
+logger = logging.getLogger('common.authentication')
 '''
 Blacklist Check: Ensure is_token_blacklisted() is called during token validation to reject revoked tokens.
 User Active Check: Validate user.is_active to block inactive users.
@@ -40,72 +39,55 @@ class CustomJWTAuthentication(JWTAuthentication):
         - TokenExpiredException: Token has expired
         - AccountDisabledException: User account is disabled
         """
-        print(f"===============================")
-        print("revoked CustomJWTAuthentication.authenticate")
-
         client_ip = request.META.get('REMOTE_ADDR', 'unknown')
-        print(f"🌐 [CLIENT IP] Request from IP: {client_ip}")
         
         # Get raw token from Authorization header
         header = self.get_header(request)
         if header is None:
-            print(f"❌ [NO HEADER] No Authorization header found")
             return None
             
         raw_token = self.get_raw_token(header)
         if raw_token is None:
-            print(f"❌ [NO TOKEN] No Bearer token found in header")
             return None
-            
-        print(f"🎫 [RAW TOKEN] Bearer token extracted from header")
         
-        # Explicit RS256 verification with detailed logging
-        print(f"🔐 [RS256 VERIFY] Starting RS256 signature verification...")
-        print(f"📄 [ALGORITHM] Using algorithm: {settings.SIMPLE_JWT['ALGORITHM']}")
-        print(f"🔑 [VERIFYING KEY] Using PUBLIC KEY for verification")
-        
+        # Explicit RS256 verification
         try:
-            # This does the actual RS256 signature verification
             validated_token = self.get_validated_token(raw_token)
-            print(f"✅ [RS256 SUCCESS] Token signature verified with RS256")
-            print(f"✅ [EXPIRY VALID] Token expiration validated")
-            print(f"✅ [STRUCTURE VALID] Token structure validated")
+            logger.debug(f"Token verified | algorithm=RS256 | ip={client_ip}")
         except TokenError as e:
-            print(f"❌ [RS256 FAILED] Token verification failed: {str(e)}")
+            logger.warning(f"Token verification failed | ip={client_ip} | error={str(e)}")
             if 'expired' in str(e).lower():
                 raise TokenExpiredException(detail=str(e))
             raise InvalidTokenException(detail=str(e))
         
-        # Check if access token's jti is blacklisted AFTER successful RS256 verification
+        # Check if access token's jti is blacklisted
         jti = validated_token.get('jti')
         if jti:
-            print(f"🔑 [TOKEN JTI] ACCESS TOKEN JTI: {jti}")
-            print(f"🛡️ [BLACKLIST CHECK] Checking if ACCESS TOKEN is blacklisted...")
             from apps.users.models.blacklistedtokens import BlacklistedToken
             if BlacklistedToken.objects.filter(jti=jti).exists():
-                print(f"❌ [BLACKLISTED] ACCESS TOKEN is blacklisted - rejecting request")
+                logger.warning(f"Blacklisted token rejected | jti={jti} | ip={client_ip}")
                 raise InvalidTokenException(detail='Token has been revoked')
-            print(f"✅ [NOT BLACKLISTED] ACCESS TOKEN is not blacklisted")
         
         # Get user from validated token
         try:
             user = self.get_user(validated_token)
         except InvalidToken as e:
-            print(f"❌ [USER ERROR] Failed to get user: {str(e)}")
+            logger.error(f"Failed to get user from token | ip={client_ip} | error={str(e)}")
             raise InvalidTokenException(detail=str(e))
         
         # Verify user is still active
-        print(f"👤 [USER CHECK] Verifying user account status...")
         if not user.is_active:
-            print(f"❌ [USER INACTIVE] User account is disabled: {user.email}")
+            logger.warning(
+                f"Inactive user authentication attempt | user_id={user.id} | "
+                f"email={user.email} | ip={client_ip}"
+            )
             raise AccountDisabledException(
                 detail="User account is disabled",
                 user_id=user.id,
                 email=user.email
             )
-        print(f"✅ [USER ACTIVE] User account is active: {user.email}")
         
-        print(f"🎯 [AUTH SUCCESS] Complete JWT authentication successful for: {user.email}")
+        logger.info(f"Authentication success | user_id={user.id} | email={user.email} | ip={client_ip}")
         return (user, validated_token)
     
     def get_user(self, validated_token):
@@ -113,36 +95,26 @@ class CustomJWTAuthentication(JWTAuthentication):
         Override to add custom claim validation
         Ensures token claims match current user data for security
         """
-        print(f"===============================")
-        print("revoked CustomJWTAuthentication.get_user")
-        print(f"👤 [GET USER] Retrieving user from validated token claims")
-        
         user = super().get_user(validated_token)
-        print(f"✅ [USER FOUND] User retrieved: {user.email}")
         
-        # Validate username matches (prevents stale tokens after username change)
-        print(f"🔍 [CLAIM VALIDATION] Validating custom claims against current user data...")
-        
+        # Validate username matches
         if 'username' in validated_token:
-            token_username = validated_token['username']
-            current_username = user.username
-            print(f"🏷️ [USERNAME CHECK] Token username: '{token_username}' vs Current: '{current_username}'")
             if user.username != validated_token['username']:
-                print(f"❌ [USERNAME MISMATCH] Username claim outdated - rejecting token")
+                logger.warning(
+                    f"Token claims outdated | user_id={user.id} | "
+                    f"token_username={validated_token['username']} | current_username={user.username}"
+                )
                 raise InvalidToken('Token claims are outdated - please login again')
-            print(f"✅ [USERNAME MATCH] Username claim is current")
         
-        # Validate email matches (security measure)
+        # Validate email matches
         if 'email' in validated_token:
-            token_email = validated_token['email']
-            current_email = user.email
-            print(f"📬 [EMAIL CHECK] Token email: '{token_email}' vs Current: '{current_email}'")
             if user.email != validated_token['email']:
-                print(f"❌ [EMAIL MISMATCH] Email claim outdated - rejecting token")
+                logger.warning(
+                    f"Token claims outdated | user_id={user.id} | "
+                    f"token_email={validated_token['email']} | current_email={user.email}"
+                )
                 raise InvalidToken('Token claims are outdated - please login again')
-            print(f"✅ [EMAIL MATCH] Email claim is current")
         
-        print(f"✅ [CLAIMS VALID] All custom claims match current user data")
         return user
 
 
@@ -159,11 +131,6 @@ def decode_token(token):
         user_id = claims['user_id']
         username = claims['username']
     """
-    print("revoked decode_token")
-    print(f"🔓 [DECODE START] Decoding JWT token...")
-    print(f"🔑 [CRYPTO] Using VERIFYING_KEY for signature validation")
-    print(f"📄 [ALGORITHM] Using algorithm: {settings.SIMPLE_JWT['ALGORITHM']}")
-    
     try:
         decoded = jwt.decode(
             token,
@@ -171,24 +138,10 @@ def decode_token(token):
             algorithms=[settings.SIMPLE_JWT['ALGORITHM']]
         )
         
-        print(f"✅ [DECODE SUCCESS] Token decoded successfully")
-        print(f"🔑 [TOKEN TYPE] Token type: {decoded.get('token_type', 'unknown')}")
-        print(f"👤 [USER ID] User ID: {decoded.get('user_id')}")
-        print(f"🔑 [JTI] Token JTI: {decoded.get('jti')}")
-        print(f"⏰ [EXPIRY] Token expires at: {decoded.get('exp')}")
-        print(f"🔖 [ISSUED] Token issued at: {decoded.get('iat')}")
-        
-        # Show custom claims
-        custom_claims = {
-            'username': decoded.get('username'),
-            'email': decoded.get('email'),
-            'full_name': decoded.get('full_name'),
-            'is_staff': decoded.get('is_staff')
-        }
-        print(f"✨ [CUSTOM CLAIMS] Custom claims found:")
-        for claim, value in custom_claims.items():
-            if value is not None:
-                print(f"   - {claim}: {value}")
+        logger.debug(
+            f"Token decoded | user_id={decoded.get('user_id')} | "
+            f"token_type={decoded.get('token_type')} | jti={decoded.get('jti')}"
+        )
         
         return {
             'user_id': decoded.get('user_id'),
@@ -203,10 +156,10 @@ def decode_token(token):
         }
         
     except jwt.ExpiredSignatureError:
-        print(f"❌ [EXPIRED] Token has expired")
+        logger.warning("Token decode failed | reason=expired")
         raise TokenExpiredException(detail='Token has expired')
     except jwt.InvalidTokenError as e:
-        print(f"❌ [INVALID] Invalid token: {str(e)}")
+        logger.warning(f"Token decode failed | reason=invalid | error={str(e)}")
         raise InvalidTokenException(detail=f'Invalid token: {str(e)}')
 
 
@@ -220,14 +173,9 @@ def is_token_blacklisted(token_jti):
     Returns:
         bool: True if blacklisted, False otherwise
     """
-    print("revoked is_token_blacklisted")
-    print(f"🛡️ [BLACKLIST CHECK] Checking if JTI is blacklisted: {token_jti}")
-    
     is_blacklisted = BlacklistedToken.objects.filter(jti=token_jti).exists()
     
     if is_blacklisted:
-        print(f"❌ [BLACKLISTED] JTI {token_jti} found in blacklist")
-    else:
-        print(f"✅ [NOT BLACKLISTED] JTI {token_jti} not found in blacklist")
+        logger.debug(f"Token blacklist check | jti={token_jti} | blacklisted=True")
     
     return is_blacklisted

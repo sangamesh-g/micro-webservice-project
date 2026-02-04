@@ -1,7 +1,7 @@
 from rest_framework.views import APIView
 from rest_framework.generics import GenericAPIView
 from drf_spectacular.utils import extend_schema, OpenApiExample
-# import logging
+import logging
 from ..serializers.register import RegisterSerializer
 from ..serializers.login import LoginSerializer, LogoutRequestSerializer, RefreshTokenSerializer
 from ..serializers.custom_token import (
@@ -20,11 +20,11 @@ from common.exceptions import (
     DuplicateUserException,
     TokenNotProvidedException
 )
+from common.utils.logging import get_client_ip
 
 # Get loggers
-# logger = logging.getLogger('apps.users.views')
-# auth_logger = logging.getLogger('apps.users.authentication')
-# security_logger = logging.getLogger('apps.users.authentication')
+logger = logging.getLogger('apps.users.views')
+auth_logger = logging.getLogger('apps.users.authentication')
 
 
 """
@@ -147,6 +147,9 @@ class LoginView(GenericAPIView):
         
         USES: AuthResponse.login_success(), InvalidCredentialsException
         """
+        client_ip = get_client_ip(request)
+        identifier = request.data.get('identifier', 'unknown')
+        
         serializer = LoginSerializer(data=request.data)
         
         # VALIDATION: Check if provided credentials are valid
@@ -155,6 +158,12 @@ class LoginView(GenericAPIView):
             
             # TOKEN GENERATION: Generate both access and refresh tokens
             tokens = login_user(user)
+            
+            # Log successful authentication
+            auth_logger.info(
+                f"Login success | user_id={user.id} | username={user.username} | "
+                f"email={user.email} | ip={client_ip}"
+            )
             
             # Prepare user data to return
             user_data = {
@@ -167,6 +176,12 @@ class LoginView(GenericAPIView):
             
             # RETURN SUCCESS: Use AuthResponse for consistent formatting
             return AuthResponse.login_success(tokens=tokens, user_data=user_data)
+        
+        # Log failed authentication attempt
+        auth_logger.warning(
+            f"Login failed | identifier={identifier} | ip={client_ip} | "
+            f"errors={serializer.errors}"
+        )
         
         # VALIDATION ERROR: Raise exception for invalid credentials
         raise ValidationFailedException(
@@ -281,12 +296,19 @@ class RegisterView(GenericAPIView):
         
         USES: AuthResponse.registration_success(), DuplicateUserException, ValidationFailedException
         """
+        client_ip = get_client_ip(request)
+        email = request.data.get('email', 'unknown')
+        username = request.data.get('username', 'unknown')
+        
         serializer = RegisterSerializer(data=request.data)
         
         # VALIDATION: Check if registration data is valid
         if serializer.is_valid():
             # Check if email already exists
             if User.objects.filter(email=serializer.validated_data.get('email')).exists():
+                auth_logger.warning(
+                    f"Registration failed | reason=duplicate_email | email={email} | ip={client_ip}"
+                )
                 raise DuplicateUserException(
                     detail="A user with this email already exists",
                     field="email"
@@ -294,6 +316,9 @@ class RegisterView(GenericAPIView):
             
             # Check if username already exists
             if User.objects.filter(username=serializer.validated_data.get('username')).exists():
+                auth_logger.warning(
+                    f"Registration failed | reason=duplicate_username | username={username} | ip={client_ip}"
+                )
                 raise DuplicateUserException(
                     detail="Username is already taken",
                     field="username"
@@ -303,6 +328,12 @@ class RegisterView(GenericAPIView):
             
             # TOKEN GENERATION: Generate tokens for newly created user
             tokens = get_tokens_for_user(user)
+            
+            # Log successful registration
+            auth_logger.info(
+                f"Registration success | user_id={user.id} | username={user.username} | "
+                f"email={user.email} | ip={client_ip}"
+            )
             
             # Prepare user data to return
             user_data = {
@@ -315,6 +346,12 @@ class RegisterView(GenericAPIView):
             
             # RETURN SUCCESS: Use AuthResponse for consistent formatting
             return AuthResponse.registration_success(tokens=tokens, user_data=user_data)
+        
+        # Log validation errors
+        auth_logger.warning(
+            f"Registration failed | reason=validation_error | email={email} | "
+            f"username={username} | ip={client_ip} | errors={serializer.errors}"
+        )
         
         # VALIDATION ERROR: Raise exception for validation failures
         raise ValidationFailedException(
@@ -405,16 +442,21 @@ class RefreshTokenView(APIView):
         
         USES: AuthResponse.token_refresh_success(), TokenNotProvidedException, TokenExpiredException, TokenBlacklistedException
         """
+        client_ip = get_client_ip(request)
         refresh_token = request.data.get('refresh')
         
         # VALIDATION: Check if refresh token is provided
         if not refresh_token:
+            auth_logger.warning(f"Token refresh failed | reason=missing_token | ip={client_ip}")
             raise TokenNotProvidedException(
                 detail="Refresh token is required"
             )
         
         # TOKEN REFRESH: Generate new access and refresh tokens
         tokens = refresh_user_tokens(refresh_token)
+        
+        # Log successful token refresh
+        auth_logger.info(f"Token refresh success | ip={client_ip}")
         
         # RETURN SUCCESS: Use AuthResponse for consistent formatting
         return AuthResponse.token_refresh_success(tokens=tokens)
@@ -493,10 +535,12 @@ class LogoutView(APIView):
         USES: AuthResponse.logout_success(), TokenNotProvidedException
         IDEMPOTENT: Logout can be called multiple times safely
         """
+        client_ip = get_client_ip(request)
         refresh_token = request.data.get("refresh")
         
         # VALIDATION: Check if refresh token is provided
         if not refresh_token:
+            auth_logger.warning(f"Logout failed | reason=missing_token | ip={client_ip}")
             raise TokenNotProvidedException(
                 detail="Refresh token is required for logout"
             )
@@ -506,12 +550,15 @@ class LogoutView(APIView):
         auth_header = request.META.get('HTTP_AUTHORIZATION', '')
         if auth_header.startswith('Bearer '):
             access_token = auth_header.split(' ')[1]
-            print(f"🔓 [LOGOUT] Access token extracted for blacklisting: {access_token[:20]}...")
+            logger.debug(f"Access token extracted for blacklisting | ip={client_ip}")
         else:
-            print("ℹ️ [LOGOUT] No Authorization header found - only refresh token will be blacklisted")
+            logger.debug(f"No Authorization header - only refresh token blacklisted | ip={client_ip}")
         
         # TOKEN BLACKLIST: Blacklist both refresh and access tokens
         logout_user(refresh_token, access_token)
+        
+        # Log successful logout
+        auth_logger.info(f"Logout success | ip={client_ip}")
         
         # RETURN SUCCESS: Use AuthResponse for consistent formatting
         return AuthResponse.logout_success()

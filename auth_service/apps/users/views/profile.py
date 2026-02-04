@@ -1,6 +1,7 @@
 from rest_framework import permissions
 from rest_framework.views import APIView
 from drf_spectacular.utils import extend_schema, OpenApiExample
+import logging
 
 from apps.users.models.profile import UserProfile
 from apps.users.serializers.profile import (
@@ -17,6 +18,10 @@ from common.exceptions import (
     ValidationFailedException,
     ProfileAlreadyExists
 )
+from common.utils.logging import get_client_ip
+
+# Get logger
+logger = logging.getLogger('apps.users.views')
 
 
 class UserProfileView(APIView):
@@ -84,8 +89,10 @@ class UserProfileView(APIView):
         """
         try:
             profile = request.user.profile
+            logger.info(f"Profile retrieved | user_id={request.user.id}")
         except UserProfile.DoesNotExist:
             # NOT FOUND: Profile doesn't exist yet
+            logger.warning(f"Profile not found | user_id={request.user.id}")
             raise ProfileNotFound(
                 detail="Profile not found. Create a profile first."
             )
@@ -172,8 +179,13 @@ class UserProfileView(APIView):
         
         USES: ProfileResponse.profile_creation_success(), ProfileAlreadyExists, ValidationFailedException
         """
+        client_ip = get_client_ip(request)
+        
         # Check if profile already exists
         if hasattr(request.user, 'profile'):
+            logger.warning(
+                f"Profile creation failed | reason=already_exists | user_id={request.user.id} | ip={client_ip}"
+            )
             raise ProfileAlreadyExists(
                 detail="Profile already exists. Use PUT to update."
             )
@@ -181,12 +193,20 @@ class UserProfileView(APIView):
         serializer = UserProfileCreateUpdateSerializer(data=request.data)
         # VALIDATION: Check if profile data is valid
         if not serializer.is_valid():
+            logger.warning(
+                f"Profile creation failed | reason=validation_error | user_id={request.user.id} | "
+                f"ip={client_ip} | errors={serializer.errors}"
+            )
             raise ValidationFailedException(
                 detail="Profile creation validation failed",
                 errors=serializer.errors
             )
         
         profile = serializer.save(user=request.user)
+        logger.info(
+            f"Profile created | user_id={request.user.id} | profile_id={profile.id} | ip={client_ip}"
+        )
+        
         response_serializer = UserProfileSerializer(profile)
         # RETURN SUCCESS: Use ProfileResponse for consistent formatting
         return ProfileResponse.profile_creation_success(profile_data=response_serializer.data)
@@ -256,17 +276,31 @@ class UserProfileView(APIView):
         
         USES: ProfileResponse.profile_update_success(), ValidationFailedException
         """
+        client_ip = get_client_ip(request)
         profile, created = UserProfile.objects.get_or_create(user=request.user)
+        
         serializer = UserProfileCreateUpdateSerializer(profile, data=request.data, partial=True)
         
         # VALIDATION: Check if update data is valid
         if not serializer.is_valid():
+            logger.warning(
+                f"Profile update failed | reason=validation_error | user_id={request.user.id} | "
+                f"ip={client_ip} | errors={serializer.errors}"
+            )
             raise ValidationFailedException(
                 detail="Profile update validation failed",
                 errors=serializer.errors
             )
         
+        # Track which fields were updated
+        updated_fields = list(serializer.validated_data.keys())
         profile = serializer.save()
+        
+        logger.info(
+            f"Profile updated | user_id={request.user.id} | profile_id={profile.id} | "
+            f"fields={','.join(updated_fields)} | ip={client_ip}"
+        )
+        
         response_serializer = UserProfileSerializer(profile)
         # RETURN SUCCESS: Use ProfileResponse for consistent formatting
         return ProfileResponse.profile_update_success(profile_data=response_serializer.data)
