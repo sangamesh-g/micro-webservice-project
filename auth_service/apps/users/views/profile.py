@@ -11,7 +11,7 @@ from apps.users.serializers.profile import (
 from common.authentication.jwt import CustomJWTAuthentication
 from common.throttling import ProfileRateThrottle
 # Import response utilities for consistent response formatting
-from common.responses import APIResponse, ProfileResponse, handle_exception_response
+from common.responses import ProfileResponse
 # Import custom exceptions for error handling
 from common.exceptions import (
     ProfileNotFound,
@@ -153,13 +153,6 @@ class UserProfileView(APIView):
             )
         ]
     )
-    def post(self, request):
-        """
-        CREATE USER PROFILE ENDPOINT
-        
-        WHERE: POST /api/profile/
-        WHEN: Authenticated user creates their profile for the first time
-        """
     def post(self, request):
         """
         CREATE USER PROFILE ENDPOINT

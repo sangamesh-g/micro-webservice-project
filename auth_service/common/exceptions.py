@@ -516,7 +516,9 @@ def custom_exception_handler(exc, context):
         method = request.method if request else 'unknown'
         
         logger.warning(
-            f\"Exception | {exc.__class__.__name__} | status={response.status_code} | \"\n            f\"path={path} | method={method} | user={user_info} | detail={exc.detail}\"\n        )
+            f"Exception | {exc.__class__.__name__} | status={response.status_code} | "            
+            f"path={path} | method={method} | user={user_info} | detail={exc.detail}"
+        )
         # Normalize DRF response into our standard error format
         from rest_framework.exceptions import APIException, ValidationError
 
