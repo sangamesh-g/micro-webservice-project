@@ -58,7 +58,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'common.middleware.logging.RequestLoggingMiddleware',  # Request/response logging
+    # 'common.middleware.logging.RequestLoggingMiddleware',  # Add request logging
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -320,253 +320,112 @@ if level set to ERROR, it will log ERROR, CRITICAL and skip DEBUG, INFO and WARN
 if level set to CRITICAL, it will log CRITICAL and skip DEBUG, INFO, WARNING and ERROR
 
 '''
-# Ensure log directory exists for file handlers
-LOGS_DIR = BASE_DIR / 'logs'
-LOGS_DIR.mkdir(parents=True, exist_ok=True)
-
 # Logging Configuration
 LOGGING = {
-
-    # Required by Python logging system.
-    # Version 1 means: "use dictConfig-style configuration"
     'version': 1,
-
-    # False = keep Django's default loggers alive
-    # If True, Django's internal logs may silently disappear (dangerous)
     'disable_existing_loggers': False,
-
-
-    # =========================
-    # FORMATTERS
-    # =========================
-    # Formatter decides HOW a log message looks (text shape)
     'formatters': {
-
-        # Verbose formatter: detailed, human-readable, good for debugging
         'verbose': {
-            # Example output:
-            # ERROR 2026-02-01 views 12345 14032 database failed
-            'format': '{levelname} {asctime} {module} {process:d} {thread:d} {message}',
-
-            # Using {} style formatting (new style, recommended)
+            'format': '{levelname} {asctime} {module} {process:d} {thread:d} {message}',# ERROR 2026-02-01 views 12345 14032 database failed
             'style': '{',
         },
-
-        # Simple formatter: short and clean, good for console
         'simple': {
-            # Example output:
-            # INFO 2026-02-01 User logged in
-            'format': '{levelname} {asctime} {message}',
+            'format': '{levelname} {asctime} {message}',# INFO 2026-02-01 User logged in
             'style': '{',
         },
-
-        # JSON formatter: structured logs for machines (ELK, CloudWatch, etc.)
         'json': {
-            # Example output:
-            # {"level":"ERROR","time":"2026-02-01","module":"views","message":"database failed"}
-            'format': (
-                '{{"level": "{levelname}", '
-                '"time": "{asctime}", '
-                '"module": "{module}", '
-                '"message": "{message}"}}'
-            ),
+            'format': '{{"level": "{levelname}", "time": "{asctime}", "module": "{module}", "message": "{message}"}}',# {"level": "ERROR", "time": "2026-02-01", "module": "views", "message": "database failed"}
             'style': '{',
         },
     },
-
-
-    # =========================
-    # HANDLERS
-    # =========================
-    # Handler decides WHERE logs go (console, file, etc.)
     'handlers': {
-
-        # ---- Console Handler ----
-        'console': {
-            # StreamHandler sends logs to terminal (stdout)
-            'class': 'logging.StreamHandler',
-
-            # Use simple formatter for readability
+        'console': { # Handler to output logs to the console
+            'class': 'logging.StreamHandler',# “Send logs to terminal (stdout)”
             'formatter': 'simple',
-
-            # Accept logs with level INFO and above
-            # DEBUG logs will be ignored here
             'level': 'INFO',
         },
-
-        # ---- General Application Log File ----
         'file_general': {
-            # RotatingFileHandler writes logs to a file
-            # and rotates when size limit is reached
             'class': 'logging.handlers.RotatingFileHandler',
-
-            # File path where logs will be stored
-            'filename': LOGS_DIR / 'auth_service.log',
-
-            # Rotate file after 10MB
-            'maxBytes': 1024 * 1024 * 10,
-
-            # Keep last 5 rotated files
+            'filename': BASE_DIR / 'logs' / 'auth_service.log',
+            'maxBytes': 1024*1024*10,  # 10MB
             'backupCount': 5,
-
-            # Detailed formatter for debugging
             'formatter': 'verbose',
-
-            # Accept EVERYTHING (DEBUG and above)
             'level': 'DEBUG',
         },
-
-        # ---- Authentication Logs ----
         'file_auth': {
             'class': 'logging.handlers.RotatingFileHandler',
-
-            # Stores login, logout, token events
-            'filename': LOGS_DIR / 'authentication.log',
-
-            # Rotate after 5MB
-            'maxBytes': 1024 * 1024 * 5,
-
-            # Keep last 3 auth log files
+            'filename': BASE_DIR / 'logs' / 'authentication.log',
+            'maxBytes': 1024*1024*5,  # 5MB
             'backupCount': 3,
-
-            # JSON format for easy parsing
             'formatter': 'json',
-
-            # Accept INFO and above
             'level': 'INFO',
         },
-
-        # ---- Security Logs ----
         'file_security': {
             'class': 'logging.handlers.RotatingFileHandler',
-
-            # Stores suspicious activity, attacks, warnings
-            'filename': LOGS_DIR / 'security.log',
-
-            # Rotate after 5MB
-            'maxBytes': 1024 * 1024 * 5,
-
-            # Keep last 5 security log files
+            'filename': BASE_DIR / 'logs' / 'security.log',
+            'maxBytes': 1024*1024*5,  # 5MB
             'backupCount': 5,
-
-            # JSON for security tools
             'formatter': 'json',
-
-            # Only WARNING, ERROR, CRITICAL
             'level': 'WARNING',
         },
-
-        # ---- Error Logs ----
         'file_errors': {
             'class': 'logging.handlers.RotatingFileHandler',
-
-            # Stores crashes and failures only
-            'filename': LOGS_DIR / 'errors.log',
-
-            # Rotate after 10MB
-            'maxBytes': 1024 * 1024 * 10,
-
-            # Keep many old error logs (important for history)
+            'filename': BASE_DIR / 'logs' / 'errors.log',
+            'maxBytes': 1024*1024*10,  # 10MB
             'backupCount': 10,
-
-            # Verbose format for debugging
             'formatter': 'verbose',
-
-            # Only ERROR and CRITICAL logs
             'level': 'ERROR',
         },
     },
-
-
-    # =========================
-    # ROOT LOGGER (Fallback)
-    # =========================
-    'root': {
-        # Catches logs from libraries or undefined loggers
-        'handlers': ['console', 'file_general'],
-        'level': 'INFO',
-    },
-
-    # =========================
-    # LOGGERS
-    # =========================
-    # Logger decides WHICH handler(s) receive a log
     'loggers': {
-
-        # ---- Django Core Logs ----
+        # Django framework loggers
         'django': {
-            # Logs general Django behavior
             'handlers': ['console', 'file_general'],
-
-            # INFO and above
             'level': 'INFO',
-
-            # Do NOT send logs to parent loggers again
             'propagate': False,
         },
-
-        # ---- Django Request Errors ----
         'django.request': {
-            # Logs unhandled exceptions (500 errors)
             'handlers': ['console', 'file_errors'],
-
-            # Only ERROR logs
             'level': 'ERROR',
             'propagate': False,
         },
-
-        # ---- Django Security Events ----
         'django.security': {
-            # Logs CSRF issues, suspicious headers, etc.
             'handlers': ['file_security'],
-
-            # WARNING and above
             'level': 'WARNING',
             'propagate': False,
         },
-
-        # ---- Users App (Parent Logger) ----
+        # Application specific loggers
         'apps.users': {
-            # Applies to all users-related modules
             'handlers': ['console', 'file_general', 'file_auth'],
-
-            # DEBUG allowed here
             'level': 'DEBUG',
             'propagate': False,
         },
-
-        # ---- Authentication Module ----
         'apps.users.authentication': {
-            # Auth-specific logs go to auth + security
             'handlers': ['console', 'file_auth', 'file_security'],
-
-            # INFO and above
             'level': 'INFO',
             'propagate': False,
         },
-
-        # ---- Views Layer ----
         'apps.users.views': {
-            # Request/response related logs
             'handlers': ['console', 'file_general'],
             'level': 'INFO',
             'propagate': False,
         },
-
-        # ---- Service Layer ----
         'apps.users.services': {
-            # Business logic logs
             'handlers': ['console', 'file_general', 'file_auth'],
             'level': 'INFO',
             'propagate': False,
         },
-
-        # ---- Shared Authentication Utilities ----
         'common.authentication': {
             'handlers': ['console', 'file_auth', 'file_security'],
             'level': 'INFO',
             'propagate': False,
         },
-
+        # Root logger
+        'root': {
+            'handlers': ['console', 'file_general'],
+            'level': 'INFO',
+        },
     },
 }
+
+
