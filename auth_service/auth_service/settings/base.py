@@ -214,6 +214,7 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_THROTTLE_CLASSES": [
+        "common.throttling.CommonRateThrottle",
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
     ],
@@ -224,6 +225,7 @@ REST_FRAMEWORK = {
         "profile": "10/hour",  # Limit profile-related requests to 10 per hour
         "login": "5/min",  # Limit login attempts per IP/identifier
         "auth": "30/min",  # Limit auth endpoints (register/refresh/logout)
+        "common": "60/min",  # Global default for other endpoints
     },
 }
 

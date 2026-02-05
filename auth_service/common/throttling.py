@@ -50,3 +50,18 @@ class AuthRateThrottle(SimpleRateThrottle):
         if not ip:
             return None
         return f"throttle_{self.scope}_{ip}"
+
+
+class CommonRateThrottle(SimpleRateThrottle):
+    """
+    Global throttle for all non-auth endpoints that don't define their own.
+    """
+    scope = 'common'
+
+    def get_cache_key(self, request, view):
+        if request.user.is_authenticated:
+            return f"throttle_{self.scope}_{request.user.id}"
+        ip = get_client_ip(request)
+        if not ip:
+            return None
+        return f"throttle_{self.scope}_{ip}"
