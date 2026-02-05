@@ -302,6 +302,43 @@ CORS_ALLOW_CREDENTIALS = True
 CORS_PREFLIGHT_MAX_AGE = 86400  # 24 hours
 
 
+# ==============================================================================
+# SESSION CONFIGURATION
+# ==============================================================================
+# Even though we use JWT for authentication, SessionMiddleware is enabled
+# These settings secure the session cookies that Django creates
+
+# Session lifetime
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 7  # 7 days (matches JWT refresh token lifetime)
+
+# Cookie security - IMPORTANT!
+SESSION_COOKIE_HTTPONLY = True  # Prevents JavaScript access (XSS protection)
+SESSION_COOKIE_SAMESITE = 'Lax'  # CSRF protection, allows navigation
+
+# CSRF Cookie security (similar settings for CSRF tokens)
+CSRF_COOKIE_HTTPONLY = True
+CSRF_COOKIE_SAMESITE = 'Lax'
+
+# Production: Set to True (requires HTTPS)
+# Development: Set to False (HTTP works)
+SESSION_COOKIE_SECURE = False  # Override to True in production.py
+CSRF_COOKIE_SECURE = False     # Override to True in production.py
+
+# Session behavior
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False  # Sessions persist across browser restarts
+SESSION_SAVE_EVERY_REQUEST = False       # Only save if modified (performance)
+
+# Storage backend - stores sessions in database
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'
+
+# Session cookie name (optional - customize if needed)
+SESSION_COOKIE_NAME = 'sessionid'
+
+# ==============================================================================
+# END SESSION CONFIGURATION
+# ==============================================================================
+
+
 # Simple Console-Only Logging Configuration
 # Logs errors and important events to console only
 LOGGING = {
