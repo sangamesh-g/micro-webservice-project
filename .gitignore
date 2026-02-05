@@ -3,3 +3,4 @@ __pycache__/
 *.pyc #dont ignore migrations/init.pyc
 auth_service/apps/users/migrations/*.py
 *.zip
+auth_service/PRODUCTION_READINESS.md

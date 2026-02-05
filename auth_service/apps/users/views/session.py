@@ -209,7 +209,7 @@ class SessionRevokeView(GenericAPIView):
         
         logger.info(
             f"Session revoked - User: {request.user.email}, "
-            f"Session: {session_id}, Device: {session.get_device_info_summary()}"
+            f"Session: {session_id}, IP: {session.ip_address or 'N/A'}"
         )
         
         return APIResponse.success(
