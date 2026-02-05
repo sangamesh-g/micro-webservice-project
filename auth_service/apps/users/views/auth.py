@@ -21,6 +21,7 @@ from common.exceptions import (
     TokenNotProvidedException
 )
 from common.utils.logging import get_client_ip
+from common.throttling import LoginRateThrottle, AuthRateThrottle
 
 # Get loggers
 logger = logging.getLogger('apps.users.views')
@@ -52,6 +53,7 @@ class LoginView(GenericAPIView):
     """
     permission_classes = []
     authentication_classes = []
+    throttle_classes = [LoginRateThrottle]
     # adds html form only for post and get methods in browsable api
     serializer_class = LoginSerializer
     renderer_classes = [JSONRenderer, BrowsableAPIRenderer]
@@ -196,6 +198,7 @@ class RegisterView(GenericAPIView):
     """
     permission_classes = []
     authentication_classes = []
+    throttle_classes = [AuthRateThrottle]
     serializer_class = RegisterSerializer
     renderer_classes = [JSONRenderer, BrowsableAPIRenderer]
     
@@ -366,6 +369,7 @@ class RefreshTokenView(APIView):
     """
     authentication_classes = []
     permission_classes = []
+    throttle_classes = [AuthRateThrottle]
     serializer_class = RefreshTokenSerializer
     renderer_classes = [JSONRenderer, BrowsableAPIRenderer]
     
@@ -472,6 +476,7 @@ class LogoutView(APIView):
     """
     authentication_classes = []
     permission_classes = []  # Public endpoint - no authentication required
+    throttle_classes = [AuthRateThrottle]
 
     @extend_schema(
         operation_id='auth_logout',
