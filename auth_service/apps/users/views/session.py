@@ -3,7 +3,7 @@ from rest_framework.generics import GenericAPIView, ListAPIView
 from rest_framework.permissions import IsAuthenticated
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from common.authentication.jwt import CustomJWTAuthentication
-from common.responses import AuthResponse
+from common.responses import APIResponse
 from common.exceptions import ValidationFailedException
 from ..models.session import UserSession
 from ..serializers.session import (
@@ -13,6 +13,17 @@ from ..serializers.session import (
 import logging
 
 logger = logging.getLogger('apps.users.views')
+
+def _get_request_jti(request):
+    auth = getattr(request, "auth", None)
+    if not auth:
+        return None
+    if hasattr(auth, "get"):
+        return auth.get("jti")
+    try:
+        return auth["jti"]
+    except Exception:
+        return None
 
 
 class UserSessionsView(ListAPIView):
@@ -51,8 +62,9 @@ class UserSessionsView(ListAPIView):
         context = super().get_serializer_context()
         
         # Get current session JTI from request
-        if hasattr(self.request, 'auth') and self.request.auth:
-            context['current_session_jti'] = self.request.auth.get('jti')
+        current_jti = _get_request_jti(self.request)
+        if current_jti:
+            context['current_session_jti'] = current_jti
         
         return context
     
@@ -61,7 +73,7 @@ class UserSessionsView(ListAPIView):
         queryset = self.get_queryset()
         serializer = self.get_serializer(queryset, many=True)
         
-        return AuthResponse.success(
+        return APIResponse.success(
             message="Sessions retrieved successfully",
             data={
                 'sessions': serializer.data,
@@ -113,12 +125,13 @@ class SessionDetailView(GenericAPIView):
         
         # Add current session JTI to context
         context = {'request': request}
-        if hasattr(request, 'auth') and request.auth:
-            context['current_session_jti'] = request.auth.get('jti')
+        current_jti = _get_request_jti(request)
+        if current_jti:
+            context['current_session_jti'] = current_jti
         
         serializer = self.get_serializer(session, context=context)
         
-        return AuthResponse.success(
+        return APIResponse.success(
             message="Session details retrieved successfully",
             data=serializer.data
         )
@@ -177,9 +190,7 @@ class SessionRevokeView(GenericAPIView):
             raise ValidationFailedException("Active session not found")
         
         # Check if trying to revoke current session
-        current_jti = None
-        if hasattr(request, 'auth') and request.auth:
-            current_jti = request.auth.get('jti')
+        current_jti = _get_request_jti(request)
         
         if session.refresh_token_jti == current_jti:
             raise ValidationFailedException(
@@ -192,10 +203,7 @@ class SessionRevokeView(GenericAPIView):
         # Blacklist the refresh token
         from ..models.blacklistedtokens import BlacklistedToken
         try:
-            BlacklistedToken.objects.create(
-                jti=session.refresh_token_jti,
-                token_type='refresh'
-            )
+            BlacklistedToken.objects.create(jti=session.refresh_token_jti)
         except Exception as e:
             logger.warning(f"Failed to blacklist token for session {session_id}: {e}")
         
@@ -204,7 +212,7 @@ class SessionRevokeView(GenericAPIView):
             f"Session: {session_id}, Device: {session.get_device_info_summary()}"
         )
         
-        return AuthResponse.success(
+        return APIResponse.success(
             message="Session revoked successfully"
         )
 
@@ -233,9 +241,7 @@ class SessionRevokeAllView(GenericAPIView):
     )
     def post(self, request):
         """Revoke all sessions except current"""
-        current_jti = None
-        if hasattr(request, 'auth') and request.auth:
-            current_jti = request.auth.get('jti')
+        current_jti = _get_request_jti(request)
         
         # Get all active sessions except current
         sessions_to_revoke = UserSession.objects.filter(
@@ -256,10 +262,7 @@ class SessionRevokeAllView(GenericAPIView):
             
             # Blacklist the refresh token
             try:
-                BlacklistedToken.objects.create(
-                    jti=session.refresh_token_jti,
-                    token_type='refresh'
-                )
+                BlacklistedToken.objects.create(jti=session.refresh_token_jti)
                 revoked_count += 1
             except Exception as e:
                 logger.warning(
@@ -271,7 +274,7 @@ class SessionRevokeAllView(GenericAPIView):
             f"Count: {revoked_count}"
         )
         
-        return AuthResponse.success(
+        return APIResponse.success(
             message=f"Successfully revoked {revoked_count} session(s)",
             data={'revoked_count': revoked_count}
         )
