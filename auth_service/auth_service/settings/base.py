@@ -42,7 +42,7 @@ INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
-    'django.contrib.sessions',
+    # 'django.contrib.sessions',  # Disabled - using JWT, not Django sessions
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
@@ -54,7 +54,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
+    # 'django.contrib.sessions.middleware.SessionMiddleware',  # Disabled - JWT auth only
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -303,39 +303,89 @@ CORS_PREFLIGHT_MAX_AGE = 86400  # 24 hours
 
 
 # ==============================================================================
-# SESSION CONFIGURATION
+# SESSION CONFIGURATION - DISABLED FOR JWT-ONLY AUTH
 # ==============================================================================
-# Even though we use JWT for authentication, SessionMiddleware is enabled
-# These settings secure the session cookies that Django creates
+# SessionMiddleware is DISABLED for the following reasons:
+#
+# 1. STATELESS JWT AUTHENTICATION
+#    - We use JWT tokens (stateless) not server-side sessions (stateful)
+#    - All auth info is in the token, no server lookup needed
+#    - No request.session usage anywhere in codebase
+#
+# 2. PERFORMANCE & EFFICIENCY
+#    - Eliminates 1 database query per request (session lookup)
+#    - Reduces memory usage (no session cache)
+#    - Faster response times
+#    - No session cookie overhead
+#
+# 3. MICROSERVICES ARCHITECTURE - WHY SESSIONS DON'T FIT
+#    a) Breaks Statelessness
+#       - Microservices should be stateless for horizontal scaling
+#       - Sessions create state tied to specific server instances
+#       - Violates 12-factor app principles
+#
+#    b) Session Sharing Problems
+#       - Multiple services can't easily share Django session data
+#       - Requires centralized session store (Redis/Memcached)
+#       - Adds complexity and single point of failure
+#       - Cross-service session sync is difficult
+#
+#    c) Scaling Issues
+#       - Session affinity (sticky sessions) required with load balancers
+#       - Prevents true horizontal scaling
+#       - Can't easily add/remove service instances
+#       - Load balancing becomes more complex
+#
+#    d) Service Independence
+#       - Services should not depend on shared session state
+#       - Each service should authenticate independently
+#       - JWT allows each service to verify tokens without DB calls
+#       - Services remain loosely coupled
+#
+#    e) Deployment Complexity
+#       - Rolling updates problematic with sticky sessions
+#       - Session migration needed during deployments
+#       - Harder to implement blue-green deployments
+#       - Canary releases become complicated
+#
+# 4. JWT ADVANTAGES IN MICROSERVICES
+#    - Each service validates tokens independently (no shared DB)
+#    - No session storage or synchronization needed
+#    - Easy to scale horizontally
+#    - Services can be deployed/updated independently
+#    - Works across different tech stacks (not just Python)
+#    - Gateway can validate once, pass to internal services
+#
+# 5. OUR CUSTOM SESSION TRACKING
+#    - We track "sessions" in UserSession model (for device management)
+#    - These are different from Django's request.session
+#    - Tied to JWT refresh tokens, not cookies
+#    - Used for security (see active logins, revoke devices)
+#    - Does not require SessionMiddleware
+#
+# If you need Django sessions in future (e.g., for admin panel):
+# - Uncomment 'django.contrib.sessions' in INSTALLED_APPS
+# - Uncomment SessionMiddleware in MIDDLEWARE
+# - Uncomment settings below
+# - Consider impact on microservices architecture
+# ==============================================================================
 
-# Session lifetime
-SESSION_COOKIE_AGE = 60 * 60 * 24 * 7  # 7 days (matches JWT refresh token lifetime)
-
-# Cookie security - IMPORTANT!
-SESSION_COOKIE_HTTPONLY = True  # Prevents JavaScript access (XSS protection)
-SESSION_COOKIE_SAMESITE = 'Lax'  # CSRF protection, allows navigation
-
-# CSRF Cookie security (similar settings for CSRF tokens)
+# CSRF Cookie security (still needed for Django admin forms)
 CSRF_COOKIE_HTTPONLY = True
 CSRF_COOKIE_SAMESITE = 'Lax'
-
-# Production: Set to True (requires HTTPS)
-# Development: Set to False (HTTP works)
-SESSION_COOKIE_SECURE = False  # Override to True in production.py
-CSRF_COOKIE_SECURE = False     # Override to True in production.py
-
-# Session behavior
-SESSION_EXPIRE_AT_BROWSER_CLOSE = False  # Sessions persist across browser restarts
-SESSION_SAVE_EVERY_REQUEST = False       # Only save if modified (performance)
-
-# Storage backend - stores sessions in database
-SESSION_ENGINE = 'django.contrib.sessions.backends.db'
-
-# Session cookie name (optional - customize if needed)
-SESSION_COOKIE_NAME = 'sessionid'
+CSRF_COOKIE_SECURE = False  # Override to True in production.py
 
 # ==============================================================================
-# END SESSION CONFIGURATION
+# SESSION SETTINGS (commented out - not in use)
+# ==============================================================================
+# SESSION_COOKIE_AGE = 60 * 60 * 24 * 7
+# SESSION_COOKIE_HTTPONLY = True
+# SESSION_COOKIE_SAMESITE = 'Lax'
+# SESSION_COOKIE_SECURE = False
+# SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+# SESSION_SAVE_EVERY_REQUEST = False
+# SESSION_ENGINE = 'django.contrib.sessions.backends.db'
+# SESSION_COOKIE_NAME = 'sessionid'
 # ==============================================================================
 
 
