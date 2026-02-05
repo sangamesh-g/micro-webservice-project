@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import User, Role, Permission, BlacklistedToken, RefreshTokenRecord, UserProfile
+from .models import User, Role, Permission, BlacklistedToken, RefreshTokenRecord, UserProfile, UserSession
 
 
 class UserProfileInline(admin.StackedInline):
@@ -116,6 +116,62 @@ class BlacklistedTokenAdmin(admin.ModelAdmin):
     def jti_preview(self, obj):
         return f"{obj.jti[:8]}..." if obj.jti else ""
     jti_preview.short_description = 'Token JTI'
+
+
+@admin.register(UserSession)
+class UserSessionAdmin(admin.ModelAdmin):
+    """Admin for user sessions."""
+    list_display = (
+        'id_preview',
+        'user_email',
+        'ip_address',
+        'is_active',
+        'created_at',
+        'last_activity'
+    )
+    list_filter = ('is_active', 'created_at', 'last_activity')
+    search_fields = (
+        'user__email',
+        'user__username',
+        'ip_address'
+    )
+    readonly_fields = (
+        'id',
+        'user',
+        'refresh_token_jti',
+        'created_at',
+        'last_activity',
+        'expires_at'
+    )
+    
+    fieldsets = (
+        ('Session Information', {
+            'fields': ('id', 'user', 'is_active', 'refresh_token_jti')
+        }),
+        ('Network', {
+            'fields': ('ip_address',)
+        }),
+        ('Timestamps', {
+            'fields': ('created_at', 'last_activity', 'expires_at')
+        }),
+    )
+    
+    def id_preview(self, obj):
+        return str(obj.id)[:8]
+    id_preview.short_description = 'Session ID'
+    
+    def user_email(self, obj):
+        return obj.user.email
+    user_email.short_description = 'User'
+    user_email.admin_order_field = 'user__email'
+    
+    actions = ['deactivate_sessions']
+    
+    def deactivate_sessions(self, request, queryset):
+        """Bulk action to deactivate selected sessions"""
+        count = queryset.filter(is_active=True).update(is_active=False)
+        self.message_user(request, f"{count} session(s) deactivated successfully.")
+    deactivate_sessions.short_description = "Deactivate selected sessions"
 
 
 @admin.register(RefreshTokenRecord)

@@ -40,16 +40,17 @@ def _create_token_with_claims(user):
     return token
 
 
-def login_user(user):
+def login_user(user, request=None):
     """
     Authenticate and generate tokens for a user.
     Used by LoginView.
     
     Args:
         user: User instance (already authenticated)
+        request: HTTP request object for extracting IP
     
     Returns:
-        dict: {'access': str, 'refresh': str}
+        dict: {'access': str, 'refresh': str, 'session_id': str}
     
     Raises:
         InvalidToken: If user is not active
@@ -80,12 +81,22 @@ def login_user(user):
     )
     print(f"📊 [TRACKING] REFRESH TOKEN tracked in database for rotation")
     
+    # Create user session
+    from ..services.session_service import create_user_session
+    session = create_user_session(
+        user=user,
+        refresh_token_jti=refresh['jti'],
+        request=request
+    )
+    print(f"🔐 [SESSION] User session created: {session.id}")
+    
     print(f"🎯 [LOGIN SUCCESS] Both tokens generated successfully for: {user.email}")
     print(f"📦 [RETURN] Returning ACCESS TOKEN + REFRESH TOKEN pair")
     
     return {
         'access': str(refresh.access_token),
-        'refresh': str(refresh)
+        'refresh': str(refresh),
+        'session_id': str(session.id)
     }
 
 
@@ -181,16 +192,17 @@ def refresh_user_tokens(refresh_token_str):
     }
 
 
-def get_tokens_for_user(user):
+def get_tokens_for_user(user, request=None):
     """
     Generate tokens for user registration.
     Used by RegisterView.
     
     Args:
         user: User instance
+        request: HTTP request object for extracting IP
     
     Returns:
-        dict: {'access': str, 'refresh': str}
+        dict: {'access': str, 'refresh': str, 'session_id': str}
     
     Raises:
         InvalidToken: If user is not active
@@ -216,18 +228,28 @@ def get_tokens_for_user(user):
     )
     print(f"✅ [TRACKED] REFRESH TOKEN tracked for user registration")
     
+    # Create user session
+    from ..services.session_service import create_user_session
+    session = create_user_session(
+        user=user,
+        refresh_token_jti=refresh['jti'],
+        request=request
+    )
+    print(f"🔐 [SESSION] User session created: {session.id}")
+    
     print(f"🎯 [REGISTRATION SUCCESS] Tokens generated for new user: {user.email}")
     print(f"📦 [RETURN] Returning ACCESS TOKEN + REFRESH TOKEN pair")
     
     return {
         'refresh': str(refresh),
         'access': str(refresh.access_token),
+        'session_id': str(session.id)
     }
 
 
 def logout_user(refresh_token_str, access_token_str=None):
     """
-    Logout helper - blacklists tokens
+    Logout helper - blacklists tokens and deactivates session
     """
     from rest_framework_simplejwt.tokens import AccessToken
     print("revoked logout_user")
@@ -250,6 +272,11 @@ def logout_user(refresh_token_str, access_token_str=None):
             is_active=True
         ).update(is_active=False)
         print(f"🗑️ [DEACTIVATED] REFRESH TOKEN marked as inactive in rotation table")
+        
+        # Deactivate session
+        from ..services.session_service import deactivate_session_by_token_jti
+        if deactivate_session_by_token_jti(refresh_jti):
+            print(f"🔐 [SESSION] User session deactivated")
         
     except Exception as e:
         print(f"⚠️ [REFRESH FAILED] Failed to process REFRESH TOKEN: {str(e)}")

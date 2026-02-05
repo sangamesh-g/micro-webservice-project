@@ -142,7 +142,7 @@ class LoginView(GenericAPIView):
         WHEN: User provides email/username and password
         RESPONSE FLOW:
         1. Validate credentials using LoginSerializer
-        2. Call login_user() to generate JWT tokens
+        2. Call login_user() to generate JWT tokens and create session
         3. Return AuthResponse.login_success() with tokens and user data
         
         USES: AuthResponse.login_success(), InvalidCredentialsException
@@ -156,13 +156,13 @@ class LoginView(GenericAPIView):
         if serializer.is_valid():
             user = serializer.validated_data['user']
             
-            # TOKEN GENERATION: Generate both access and refresh tokens
-            tokens = login_user(user)
+            # TOKEN GENERATION: Generate both access and refresh tokens with session
+            tokens = login_user(user, request=request)
             
             # Log successful authentication
             auth_logger.info(
                 f"Login success | user_id={user.id} | username={user.username} | "
-                f"email={user.email} | ip={client_ip}"
+                f"email={user.email} | ip={client_ip} | session_id={tokens.get('session_id')}"
             )
             
             # Prepare user data to return
@@ -291,7 +291,7 @@ class RegisterView(GenericAPIView):
         RESPONSE FLOW:
         1. Validate registration data using RegisterSerializer
         2. Create new user account
-        3. Call get_tokens_for_user() to generate JWT tokens
+        3. Call get_tokens_for_user() to generate JWT tokens and create session
         4. Return AuthResponse.registration_success() with tokens and user data
         
         USES: AuthResponse.registration_success(), DuplicateUserException, ValidationFailedException
@@ -326,13 +326,13 @@ class RegisterView(GenericAPIView):
             
             user = serializer.save()
             
-            # TOKEN GENERATION: Generate tokens for newly created user
-            tokens = get_tokens_for_user(user)
+            # TOKEN GENERATION: Generate tokens for newly created user with session
+            tokens = get_tokens_for_user(user, request=request)
             
             # Log successful registration
             auth_logger.info(
                 f"Registration success | user_id={user.id} | username={user.username} | "
-                f"email={user.email} | ip={client_ip}"
+                f"email={user.email} | ip={client_ip} | session_id={tokens.get('session_id')}"
             )
             
             # Prepare user data to return

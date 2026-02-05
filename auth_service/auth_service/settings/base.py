@@ -61,6 +61,7 @@ MIDDLEWARE = [
     # 'common.middleware.logging.RequestLoggingMiddleware',  # Add request logging
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'common.middleware.session_expiration.SessionExpirationMiddleware',  # Custom session expiration check
 ]
 
 """
