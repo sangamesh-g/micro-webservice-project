@@ -35,6 +35,52 @@ ALLOWED_HOSTS = [
     '0.0.0.0',  # Allow Docker containers
 ]
 
+# -----------------------------------------------------------------------------
+# Security Headers & HTTPS (Production Defaults)
+# -----------------------------------------------------------------------------
+# Redirect all HTTP traffic to HTTPS in production.
+# Keep disabled in DEBUG so local dev stays simple.
+SECURE_SSL_REDIRECT = not DEBUG
+
+# Trust the proxy's HTTPS header when running behind a load balancer/reverse proxy.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# HSTS (HTTP Strict Transport Security)
+# Forces browsers to use HTTPS for the configured duration.
+# Use 0 in DEBUG to avoid locking your browser into HTTPS locally.
+SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0  # 1 year in production
+SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG  # Apply HSTS to all subdomains
+SECURE_HSTS_PRELOAD = not DEBUG  # Allow inclusion in browser preload lists
+
+# Clickjacking protection: prevent this site from being embedded in iframes.
+X_FRAME_OPTIONS = "DENY"
+
+# MIME sniffing protection: stop browsers from guessing content types.
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+# Referrer policy: limit which referrer data is sent to other sites.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
+# Cookie security settings
+# Mark cookies as HTTPS-only in production.
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+# Prevent JavaScript from reading the session cookie (mitigates XSS).
+SESSION_COOKIE_HTTPONLY = True
+# Keep CSRF cookie readable by JS if frontends need to send it explicitly.
+CSRF_COOKIE_HTTPONLY = False
+# Lax blocks most CSRF while keeping typical app flows working.
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+
+# CSRF trusted origins (comma-separated in env)
+# Example: "https://app.example.com,https://admin.example.com"
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+
 
 # Application definition
 
