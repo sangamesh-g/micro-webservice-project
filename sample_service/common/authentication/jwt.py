@@ -9,9 +9,6 @@ import jwt
 from django.conf import settings
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
-from django.contrib.auth import get_user_model
-
-User = get_user_model()
 
 
 class ServiceJWTAuthentication(BaseAuthentication):

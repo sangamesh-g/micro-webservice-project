@@ -190,8 +190,42 @@ CORS_ALLOW_CREDENTIALS = True
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Sample Service API',
-    'DESCRIPTION': 'Template microservice with JWT verification',
+    'DESCRIPTION': 'Template microservice with JWT verification from Auth Service',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
+    'COMPONENT_SPLIT_REQUEST': True,
+    'SWAGGER_UI_SETTINGS': {
+        'deepLinking': True,
+        'persistAuthorization': True,
+        'displayOperationId': True,
+        'filter': True,
+    },
+    'COMPONENTS': {
+        'securitySchemes': {
+            'jwtAuth': {
+                'type': 'http',
+                'scheme': 'bearer',
+                'bearerFormat': 'JWT',
+                'description': 'Enter JWT access token obtained from Auth Service (http://localhost:8000/api/auth/login/)'
+            }
+        }
+    },
+    'SERVERS': [
+        {'url': 'http://localhost:8001', 'description': 'Sample Service - Development server'},
+        {'url': 'http://127.0.0.1:8001', 'description': 'Sample Service - Alternative localhost'},
+    ],
+    'CONTACT': {
+        'name': 'Sample Service API Support',
+    },
+    'LICENSE': {
+        'name': 'MIT License',
+    },
 }
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# ==============================================================================
+# Register OpenAPI Extensions
+# ==============================================================================
+# Import authentication module to register OpenAPI extensions with drf-spectacular
+# This must be imported after INSTALLED_APPS to ensure drf-spectacular is loaded
+import common.authentication  # noqa: E402, F401

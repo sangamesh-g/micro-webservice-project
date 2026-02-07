@@ -318,6 +318,7 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:4200",  # Angular development server
     "http://127.0.0.1:4200",
     "http://localhost:8000",  # Generic local server
+    "http://127.0.0.1:800",
 ]
 
 # Allow all origins during development (use with caution)
