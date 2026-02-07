@@ -11,9 +11,13 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
 from pathlib import Path
+from datetime import timedelta
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load public key for JWT verification (from auth_service)
+PUBLIC_KEY = (Path(__file__).resolve().parent / 'keys' / 'public.pem').read_text()
 
 
 # Quick-start development settings - unsuitable for production
@@ -37,10 +41,16 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    
+    # Third-party apps
+    'rest_framework',
+    'corsheaders',
+    'drf_spectacular',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -120,4 +130,68 @@ STATIC_URL = 'static/'
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 
+
+# ==============================================================================
+# JWT SETTINGS - TOKEN VERIFICATION ONLY (Tokens signed by auth_service)
+# ==============================================================================
+
+SIMPLE_JWT = {
+    # Verification settings - using PUBLIC KEY from auth_service
+    "ALGORITHM": "RS256",
+    "VERIFYING_KEY": PUBLIC_KEY,  # Public key from auth_service
+    
+    # Token lifetimes (must match auth_service)
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    
+    # Token claims
+    "USER_ID_FIELD": "id",
+    "USER_ID_CLAIM": "user_id",
+    
+    # Authentication
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    
+    # NOTE: This service does NOT sign tokens (no SIGNING_KEY)
+    # It only VERIFIES tokens signed by auth_service
+}
+
+# ==============================================================================
+# REST FRAMEWORK SETTINGS
+# ==============================================================================
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        # Will create this next
+        "common.authentication.jwt.ServiceJWTAuthentication",
+    ),
+    "DEFAULT_RENDERER_CLASSES": [
+        "rest_framework.renderers.JSONRenderer",
+        "rest_framework.renderers.BrowsableAPIRenderer",
+    ],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+# ==============================================================================
+# CORS SETTINGS
+# ==============================================================================
+
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:3000",  # React/Next.js frontend
+    "http://localhost:8000",  # auth_service
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:8000",
+]
+
+CORS_ALLOW_CREDENTIALS = True
+
+# ==============================================================================
+# API DOCUMENTATION (drf-spectacular)
+# ==============================================================================
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Sample Service API',
+    'DESCRIPTION': 'Template microservice with JWT verification',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+}
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
