@@ -15,6 +15,9 @@ urlpatterns = [
     # API endpoints
     path('api/', include('api.urls')),
     
+    # Service communication endpoints
+    path('api/services/', include('services.urls')),
+    
     # Swagger/OpenAPI documentation URLs
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),

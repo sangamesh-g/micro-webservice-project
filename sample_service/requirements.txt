@@ -12,5 +12,8 @@ drf-spectacular>=0.29.0
 # Environment variables
 python-dotenv>=1.2.0
 
+# HTTP requests for service-to-service communication
+requests>=2.31.0
+
 # Image processing (if needed)
 Pillow>=12.0.0

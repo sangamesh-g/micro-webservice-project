@@ -1,0 +1,179 @@
+"""
+Service Communication Clients
+Handles HTTP requests to Auth Service and other microservices
+"""
+
+import requests
+from django.conf import settings
+from rest_framework.exceptions import APIException
+
+
+class ServiceCommunicationError(APIException):
+    """Exception raised when service-to-service communication fails"""
+    status_code = 503
+    default_detail = 'Service communication error'
+    default_code = 'service_unavailable'
+
+
+class AuthServiceClient:
+    """
+    Client for communicating with Auth Service
+    
+    Usage:
+        client = AuthServiceClient()
+        user_data = client.get_user_profile(user_id=1, access_token="...")
+    """
+    
+    def __init__(self, base_url=None):
+        """
+        Initialize Auth Service client
+        
+        Args:
+            base_url: Base URL of auth service (default from settings or localhost:8000)
+        """
+        self.base_url = base_url or getattr(
+            settings, 
+            'AUTH_SERVICE_URL', 
+            'http://localhost:8000'
+        )
+        self.timeout = getattr(settings, 'SERVICE_TIMEOUT', 5)  # 5 second timeout
+    
+    def _make_request(self, method, endpoint, token=None, data=None, params=None):
+        """
+        Make HTTP request to Auth Service
+        
+        Args:
+            method: HTTP method (GET, POST, etc.)
+            endpoint: API endpoint path (e.g., '/api/auth/profile/')
+            token: JWT access token for authorization
+            data: Request body data (for POST/PUT/PATCH)
+            params: Query parameters
+            
+        Returns:
+            dict: Response JSON data
+            
+        Raises:
+            ServiceCommunicationError: If request fails
+        """
+        url = f"{self.base_url}{endpoint}"
+        headers = {}
+        
+        if token:
+            headers['Authorization'] = f'Bearer {token}'
+        
+        try:
+            response = requests.request(
+                method=method,
+                url=url,
+                headers=headers,
+                json=data,
+                params=params,
+                timeout=self.timeout
+            )
+            
+            # Raise exception for 4xx/5xx status codes
+            response.raise_for_status()
+            
+            return response.json()
+            
+        except requests.exceptions.Timeout:
+            raise ServiceCommunicationError(
+                detail=f"Auth Service request timed out after {self.timeout}s"
+            )
+        except requests.exceptions.ConnectionError:
+            raise ServiceCommunicationError(
+                detail="Cannot connect to Auth Service. Is it running?"
+            )
+        except requests.exceptions.HTTPError as e:
+            raise ServiceCommunicationError(
+                detail=f"Auth Service returned error: {e.response.status_code}"
+            )
+        except requests.exceptions.RequestException as e:
+            raise ServiceCommunicationError(
+                detail=f"Service communication failed: {str(e)}"
+            )
+    
+    def get_user_profile(self, access_token):
+        """
+        Get user profile from Auth Service
+        
+        Args:
+            access_token: JWT access token
+            
+        Returns:
+            dict: User profile data
+        """
+        return self._make_request(
+            method='GET',
+            endpoint='/api/auth/profile/',
+            token=access_token
+        )
+    
+    def verify_token(self, access_token):
+        """
+        Verify if token is valid by making a test request to Auth Service
+        
+        Args:
+            access_token: JWT access token to verify
+            
+        Returns:
+            bool: True if token is valid, False otherwise
+        """
+        try:
+            self.get_user_profile(access_token)
+            return True
+        except ServiceCommunicationError:
+            return False
+    
+    def get_user_sessions(self, access_token):
+        """
+        Get all active sessions for a user
+        
+        Args:
+            access_token: JWT access token
+            
+        Returns:
+            dict: List of active sessions
+        """
+        return self._make_request(
+            method='GET',
+            endpoint='/api/auth/sessions/',
+            token=access_token
+        )
+    
+    def logout_user(self, refresh_token):
+        """
+        Logout user and blacklist tokens
+        
+        Args:
+            refresh_token: JWT refresh token
+            
+        Returns:
+            dict: Logout response
+        """
+        return self._make_request(
+            method='POST',
+            endpoint='/api/auth/logout/',
+            data={'refresh': refresh_token}
+        )
+
+
+class ServiceRegistry:
+    """
+    Registry of all microservices in the system
+    Use this to get clients for different services
+    """
+    
+    @staticmethod
+    def get_auth_service():
+        """Get Auth Service client"""
+        return AuthServiceClient()
+    
+    # Add more services here as your system grows
+    # @staticmethod
+    # def get_payment_service():
+    #     return PaymentServiceClient()
+    #
+    # @staticmethod
+    # def get_notification_service():
+    #     return NotificationServiceClient()

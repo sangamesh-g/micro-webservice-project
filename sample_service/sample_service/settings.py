@@ -46,7 +46,19 @@ INSTALLED_APPS = [
     'rest_framework',
     'corsheaders',
     'drf_spectacular',
+    
+    # Local apps
+    'common',
+    'api',
+    'services',
 ]
+
+ # ← Django auto-discovers ServicesConfig from apps.py
+
+# Django internally does this:
+# services/__init__.py (no default_app_config) → 
+# services/apps.py (found ServicesConfig) → 
+# Uses ServicesConfig automatically
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
@@ -130,6 +142,16 @@ STATIC_URL = 'static/'
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 
+
+# ==============================================================================
+# MICROSERVICE CONFIGURATION - Service-to-Service Communication
+# ==============================================================================
+
+# Auth Service URL for service-to-service communication
+AUTH_SERVICE_URL = 'http://localhost:8000'
+
+# Service request timeout (in seconds)
+SERVICE_TIMEOUT = 5
 
 # ==============================================================================
 # JWT SETTINGS - TOKEN VERIFICATION ONLY (Tokens signed by auth_service)
