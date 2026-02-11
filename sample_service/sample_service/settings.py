@@ -12,24 +12,43 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 
 from pathlib import Path
 from datetime import timedelta
+import os
+
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Load environment variables from .env
+load_dotenv(BASE_DIR / ".env")
+
 # Load public key for JWT verification (from auth_service)
-PUBLIC_KEY = (Path(__file__).resolve().parent / 'keys' / 'public.pem').read_text()
+PUBLIC_KEY_PATH = os.getenv(
+    "AUTH_PUBLIC_KEY_PATH",
+    str(Path(__file__).resolve().parent / "keys" / "public.pem"),
+)
+PUBLIC_KEY = os.getenv("AUTH_PUBLIC_KEY")
+if not PUBLIC_KEY:
+    PUBLIC_KEY = Path(PUBLIC_KEY_PATH).read_text()
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-eb%khktqrz3zwum9vqs_o0l=^c2ea=67a#oj*ss4o^ts=*1(p@'
+SECRET_KEY = os.getenv(
+    "DJANGO_SECRET_KEY",
+    "django-insecure-eb%khktqrz3zwum9vqs_o0l=^c2ea=67a#oj*ss4o^ts=*1(p@",
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv("DJANGO_DEBUG", "True").lower() in {"1", "true", "yes", "on"}
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "").split(",")
+    if host.strip()
+]
 
 
 # Application definition
@@ -148,10 +167,13 @@ STATIC_URL = 'static/'
 # ==============================================================================
 
 # Auth Service URL for service-to-service communication
-AUTH_SERVICE_URL = 'http://localhost:8000'
+AUTH_SERVICE_URL = os.getenv("AUTH_SERVICE_URL", "http://127.0.0.1:8000")
 
 # Service request timeout (in seconds)
-SERVICE_TIMEOUT = 5
+SERVICE_TIMEOUT = int(os.getenv("SERVICE_TIMEOUT", "5"))
+
+# Service-to-service JWT (sent to Auth Service)
+SERVICE_JWT_TOKEN = os.getenv("SERVICE_JWT_TOKEN", "")
 
 # ==============================================================================
 # JWT SETTINGS - TOKEN VERIFICATION ONLY (Tokens signed by auth_service)
