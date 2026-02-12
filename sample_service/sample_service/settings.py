@@ -59,7 +59,7 @@ ALLOWED_HOSTS = [
     host.strip()
     for host in os.getenv("DJANGO_ALLOWED_HOSTS", "").split(",")
     if host.strip()
-]
+] or ['*']  # Allow all if none specified (development only)
 
 
 # Application definition
@@ -250,16 +250,22 @@ REST_FRAMEWORK = {
 # CORS SETTINGS
 # ==============================================================================
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",  # React/Next.js frontend
-    "http://127.0.0.1:3000",
-    "http://localhost:8000",  # Auth service
-    "http://127.0.0.1:8000",
-    "http://localhost:8001",  # Sample service (self)
-    "http://127.0.0.1:8001",
-]
+# Parse CORS allowed origins from environment
+cors_origins_env = os.getenv("CORS_ALLOWED_ORIGINS", "")
+if cors_origins_env:
+    CORS_ALLOWED_ORIGINS = [origin.strip() for origin in cors_origins_env.split(",") if origin.strip()]
+else:
+    # Default origins for development
+    CORS_ALLOWED_ORIGINS = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "http://localhost:8001",
+        "http://127.0.0.1:8001",
+    ]
 
-# Allow all origins during development (use with caution)
+# Allow all origins during development
 CORS_ALLOW_ALL_ORIGINS = DEBUG
 
 # Headers that are allowed in CORS requests
@@ -293,6 +299,25 @@ CORS_ALLOW_CREDENTIALS = True
 # API DOCUMENTATION (drf-spectacular)
 # ==============================================================================
 
+# Parse Swagger server URLs from environment
+swagger_servers_env = os.getenv("SWAGGER_SERVERS", "")
+if swagger_servers_env:
+    # Format: url|description,url|description
+    swagger_servers = []
+    for server in swagger_servers_env.split(","):
+        if "|" in server:
+            url, desc = server.split("|", 1)
+            swagger_servers.append({"url": url.strip(), "description": desc.strip()})
+    SPECTACULAR_SERVERS = swagger_servers
+else:
+    SPECTACULAR_SERVERS = [
+        {"url": "http://localhost:8001", "description": "Sample Service - Development"},
+        {"url": "http://127.0.0.1:8001", "description": "Sample Service - Alt localhost"},
+    ]
+
+# Get auth service URL for documentation
+auth_service_doc_url = os.getenv("SWAGGER_AUTH_SERVICE_URL", "http://localhost:8000")
+
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Sample Service API',
     'DESCRIPTION': 'Template microservice with JWT verification from Auth Service',
@@ -311,14 +336,11 @@ SPECTACULAR_SETTINGS = {
                 'type': 'http',
                 'scheme': 'bearer',
                 'bearerFormat': 'JWT',
-                'description': 'Enter JWT access token obtained from Auth Service (http://localhost:8000/api/auth/login/)'
+                'description': f'Enter JWT access token obtained from Auth Service ({auth_service_doc_url}/api/auth/login/)'
             }
         }
     },
-    'SERVERS': [
-        {'url': 'http://localhost:8001', 'description': 'Sample Service - Development server'},
-        {'url': 'http://127.0.0.1:8001', 'description': 'Sample Service - Alternative localhost'},
-    ],
+    'SERVERS': SPECTACULAR_SERVERS,
     'CONTACT': {
         'name': 'Sample Service API Support',
     },

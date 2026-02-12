@@ -27,13 +27,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv("DJANGO_DEBUG", "True").lower() in {"1", "true", "yes", "on"}
 
 ALLOWED_HOSTS = [
-    'localhost',
-    '127.0.0.1',
-    '0.0.0.0',  # Allow Docker containers
-]
+    host.strip()
+    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "").split(",")
+    if host.strip()
+] or ['*']  # Allow all if none specified (development only)
 
 # -----------------------------------------------------------------------------
 # Security Headers & HTTPS (Production Defaults)
@@ -297,6 +297,22 @@ SERVICE_NAME_HEADER = "X-Service-Name"
 
 #header will be sent only if permission is set to IsAuthenticated
 # DRF-Spectacular settings for Swagger UI
+
+# Parse Swagger server URLs from environment
+swagger_servers_env = os.getenv("SWAGGER_SERVERS", "")
+if swagger_servers_env:
+    # Format: url|description,url|description
+    swagger_servers = []
+    for server in swagger_servers_env.split(","):
+        if "|" in server:
+            url, desc = server.split("|", 1)
+            swagger_servers.append({"url": url.strip(), "description": desc.strip()})
+    SPECTACULAR_SERVERS = swagger_servers
+else:
+    SPECTACULAR_SERVERS = [
+        {"url": "http://localhost:8000", "description": "Development server"},
+    ]
+
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Auth Service API',
     'DESCRIPTION': 'Authentication and authorization service with RBAC support',
@@ -323,26 +339,31 @@ SPECTACULAR_SETTINGS = {
             'url': 'https://fastapi.tiangolo.com/img/logo-margin/logo-teal.png',
         }
     },
-    'SERVERS': [
-        {'url': 'http://localhost:8000', 'description': 'Development server'},
-    ],
+    'SERVERS': SPECTACULAR_SERVERS,
 }
 
 # CORS Settings
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",  # React development server
-    "http://127.0.0.1:3000",
-    "http://localhost:8080",  # Vue development server
-    "http://127.0.0.1:8080",
-    "http://localhost:4200",  # Angular development server
-    "http://127.0.0.1:4200",
-    "http://localhost:8000",  # Auth service
-    "http://127.0.0.1:8000",
-    "http://localhost:8001",  # Sample service
-    "http://127.0.0.1:8001",
-]
 
-# Allow all origins during development (use with caution)
+# Parse CORS allowed origins from environment
+cors_origins_env = os.getenv("CORS_ALLOWED_ORIGINS", "")
+if cors_origins_env:
+    CORS_ALLOWED_ORIGINS = [origin.strip() for origin in cors_origins_env.split(",") if origin.strip()]
+else:
+    # Default origins for development
+    CORS_ALLOWED_ORIGINS = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+        "http://localhost:4200",
+        "http://127.0.0.1:4200",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "http://localhost:8001",
+        "http://127.0.0.1:8001",
+    ]
+
+# Allow all origins during development
 CORS_ALLOW_ALL_ORIGINS = DEBUG
 
 # Headers that are allowed in CORS requests
