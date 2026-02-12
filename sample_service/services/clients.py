@@ -225,35 +225,28 @@ class AuthServiceClient:
     # Service-to-Service Methods (No User Token Needed)
     # ========================================================================
     
-    def health_check(self):
+    def get_service_status(self):
         """
-        Check if Auth Service is healthy
-        
-        This is a pure service-to-service call - no user context needed.
-        Only service authentication headers are sent.
+        Check auth_service status with service-to-service authentication.
         
         Returns:
-            dict: Health status
+            dict: Status payload
         """
         return self._make_request(
             method='GET',
-            endpoint='/api/health/',
-            # No token parameter - pure service request
+            endpoint='/api/auth/service/status/',
         )
     
-    def get_service_info(self):
+    def get_service_capabilities(self):
         """
-        Get Auth Service information and capabilities
-        
-        Pure service-to-service call to get service metadata.
+        Get auth_service capabilities and available service endpoints.
         
         Returns:
-            dict: Service information
+            dict: Capability metadata
         """
         return self._make_request(
             method='GET',
-            endpoint='/api/info/',
-            # No token parameter
+            endpoint='/api/auth/service/capabilities/',
         )
 
 
