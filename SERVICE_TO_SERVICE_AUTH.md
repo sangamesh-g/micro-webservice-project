@@ -363,6 +363,430 @@ class MyView(APIView):
             return Response({'message': 'Hello user'})
 ```
 
+## Testing with Postman/cURL
+
+### Complete API Testing Guide
+
+#### Step 1: Get User JWT Token First
+
+**Endpoint**: `POST http://localhost:8000/api/auth/login/`
+
+**Headers**:
+```
+Content-Type: application/json
+```
+
+**Body** (raw JSON):
+```json
+{
+  "identifier": "sangam@gmail.com",
+  "password": "Sangam@2004"
+}
+```
+
+**Expected Response**:
+```json
+{
+  "message": "Login successful",
+  "access_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6InNhbmdhbSIsImVtYWlsIjoic2FuZ2FtQGdtYWlsLmNvbSIsImV4cCI6MTcwNzc0NTIzNH0...",
+  "refresh_token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": 1,
+    "email": "sangam@gmail.com",
+    "username": "sangam",
+    "full_name": "Sangam",
+    "is_staff": false
+  }
+}
+```
+
+💡 **Save the `access_token`** - you'll need it for subsequent requests!
+
+---
+
+#### Step 2: Test Service-to-Service Communication
+
+### Scenario A: Service Call WITH User Context
+
+**Use Case**: Fetch user profile from auth_service (needs to know WHICH user)
+
+**Endpoint**: `GET http://localhost:8001/api/services/user-profile/`
+
+**Headers**:
+```
+Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+*(Use the access_token from Step 1)*
+
+**Body**: None (GET request)
+
+**What Happens**:
+1. Client sends request to sample_service with user JWT
+2. sample_service validates JWT locally ✓
+3. sample_service calls auth_service with:
+   - `X-Service-Token: sample-service-secret-token-2024` (auto-added)
+   - `X-Service-Name: sample_service` (auto-added)
+   - `Authorization: Bearer <user-jwt>` (passed through)
+4. auth_service middleware validates service token ✓
+5. auth_service view validates user JWT and returns profile for that user
+
+**Expected Response**:
+```json
+{
+  "source": "auth_service",
+  "profile": {
+    "id": 1,
+    "user_id": 1,
+    "bio": "Software developer",
+    "avatar": "http://localhost:8000/media/avatars/user.jpg",
+    "phone": "+1234567890",
+    "location": "New York",
+    "website": "https://example.com",
+    "created_at": "2026-02-01T10:00:00Z",
+    "updated_at": "2026-02-12T14:30:00Z"
+  },
+  "fetched_by": "sample_service",
+  "communication": "service-to-service HTTP request"
+}
+```
+
+**Console Output** (watch both terminals):
+```
+[SAMPLE_SERVICE] Making request to AUTH_SERVICE
+URL: http://127.0.0.1:8000/api/auth/profile/
+Service Name: sample_service
+Has Service Token: True
+Has User JWT Token: True
+
+[AUTH_SERVICE] Incoming Request to /api/auth/profile/
+Service Name: sample_service
+✅ [AUTH_SERVICE] Service 'sample_service' authenticated successfully
+
+🔄 [AUTH_SERVICE] Profile request from service: sample_service
+   User ID: 1
+   User Email: sangam@gmail.com
+
+✅ [SAMPLE_SERVICE] Response received from AUTH_SERVICE
+Status: 200
+```
+
+---
+
+### Scenario B: Direct Service-to-Service (NO User Context)
+
+**Use Case**: Health check between services (no specific user)
+
+**Endpoint**: `GET http://localhost:8001/api/health/`
+
+**Headers**:
+```
+X-Service-Token: auth-service-secret-token-2024
+X-Service-Name: auth_service
+```
+
+**Body**: None
+
+**Expected Response**:
+```json
+{
+  "status": "healthy",
+  "service": "sample_service",
+  "version": "1.0.0",
+  "is_service_request": true,
+  "calling_service": "auth_service"
+}
+```
+
+**Console Output**:
+```
+[SAMPLE_SERVICE] Incoming Request to /api/health/
+Method: GET
+Service Name: auth_service
+✅ [SAMPLE_SERVICE] Service 'auth_service' authenticated successfully
+```
+
+---
+
+### Scenario C: Public Endpoint (No Auth)
+
+**Endpoint**: `GET http://localhost:8001/api/public/`
+
+**Headers**: None required
+
+**Body**: None
+
+**Expected Response**:
+```json
+{
+  "message": "This is a public endpoint",
+  "service": "sample_service",
+  "authentication_required": false
+}
+```
+
+---
+
+### Scenario D: Protected Endpoint with User Auth Only
+
+**Endpoint**: `GET http://localhost:8001/api/test-auth/`
+
+**Headers**:
+```
+Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+**Body**: None
+
+**Expected Response**:
+```json
+{
+  "message": "JWT verification successful!",
+  "user_info": {
+    "user_id": 1,
+    "username": "sangam",
+    "email": "sangam@gmail.com",
+    "full_name": "Sangam",
+    "is_staff": false
+  },
+  "token_payload": {
+    "user_id": 1,
+    "username": "sangam",
+    "email": "sangam@gmail.com",
+    "exp": 1707745234
+  },
+  "service": "sample_service"
+}
+```
+
+---
+
+### Error Testing
+
+#### Test 1: Invalid Service Token
+
+**Endpoint**: `GET http://localhost:8001/api/health/`
+
+**Headers**:
+```
+X-Service-Token: wrong-token-123
+X-Service-Name: auth_service
+```
+
+**Expected Response** (403 Forbidden):
+```json
+{
+  "error": "Service authentication failed",
+  "detail": "Invalid service token",
+  "debug_hint": "Token mismatch - check SERVICE_TOKEN in calling service matches ALLOWED_SERVICES in this service"
+}
+```
+
+---
+
+#### Test 2: Unauthorized Service
+
+**Endpoint**: `GET http://localhost:8001/api/health/`
+
+**Headers**:
+```
+X-Service-Token: some-token
+X-Service-Name: unknown_service
+```
+
+**Expected Response** (403 Forbidden):
+```json
+{
+  "error": "Service authentication failed",
+  "detail": "Service \"unknown_service\" is not authorized"
+}
+```
+
+---
+
+#### Test 3: Missing Service Headers
+
+**Endpoint**: `GET http://localhost:8001/api/health/`
+
+**Headers**:
+```
+X-Service-Token: auth-service-secret-token-2024
+```
+*(Only token, no service name)*
+
+**Expected Response** (403 Forbidden):
+```json
+{
+  "error": "Service authentication failed",
+  "detail": "Both X-Service-Token and X-Service-Name headers are required for service requests"
+}
+```
+
+---
+
+#### Test 4: Expired User Token
+
+**Endpoint**: `GET http://localhost:8001/api/test-auth/`
+
+**Headers**:
+```
+Authorization: Bearer expired_token_here
+```
+
+**Expected Response** (401 Unauthorized):
+```json
+{
+  "detail": "Token has expired"
+}
+```
+
+---
+
+### cURL Examples
+
+#### Get JWT Token:
+```bash
+curl -X POST http://localhost:8000/api/auth/login/ \
+  -H "Content-Type: application/json" \
+  -d '{
+    "identifier": "sangam@gmail.com",
+    "password": "Sangam@2004"
+  }'
+```
+
+#### Service-to-Service with User Context:
+```bash
+curl -X GET http://localhost:8001/api/services/user-profile/ \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN_HERE"
+```
+
+#### Direct Service Call:
+```bash
+curl -X GET http://localhost:8001/api/health/ \
+  -H "X-Service-Token: auth-service-secret-token-2024" \
+  -H "X-Service-Name: auth_service"
+```
+
+#### Public Endpoint:
+```bash
+curl -X GET http://localhost:8001/api/public/
+```
+
+---
+
+### Postman Collection Setup
+
+#### 1. Create Environment Variables
+
+Create a Postman environment with these variables:
+
+| Variable | Value |
+|----------|-------|
+| `auth_service_url` | `http://localhost:8000` |
+| `sample_service_url` | `http://localhost:8001` |
+| `access_token` | *(will be set after login)* |
+| `refresh_token` | *(will be set after login)* |
+| `sample_service_token` | `sample-service-secret-token-2024` |
+| `auth_service_token` | `auth-service-secret-token-2024` |
+
+#### 2. Login Request (Save Token)
+
+**Request**: `POST {{auth_service_url}}/api/auth/login/`
+
+**Headers**: `Content-Type: application/json`
+
+**Body**:
+```json
+{
+  "identifier": "sangam@gmail.com",
+  "password": "Sangam@2004"
+}
+```
+
+**Tests** (to auto-save token):
+```javascript
+// Save tokens to environment
+const response = pm.response.json();
+pm.environment.set("access_token", response.access_token);
+pm.environment.set("refresh_token", response.refresh_token);
+
+// Log for verification
+console.log("Access Token:", response.access_token);
+```
+
+#### 3. Use Token in Subsequent Requests
+
+**Headers**:
+```
+Authorization: Bearer {{access_token}}
+```
+
+#### 4. Pre-request Script (Auto Re-login if Expired)
+
+Add to collection or individual requests:
+```javascript
+// Check if token exists
+const token = pm.environment.get("access_token");
+
+if (!token) {
+    console.log("No token found, logging in...");
+    
+    pm.sendRequest({
+        url: pm.environment.get("auth_service_url") + "/api/auth/login/",
+        method: 'POST',
+        header: {'Content-Type': 'application/json'},
+        body: {
+            mode: 'raw',
+            raw: JSON.stringify({
+                identifier: "sangam@gmail.com",
+                password: "Sangam@2004"
+            })
+        }
+    }, function (err, res) {
+        if (err) {
+            console.log("Login failed:", err);
+        } else {
+            const data = res.json();
+            pm.environment.set("access_token", data.access_token);
+            pm.environment.set("refresh_token", data.refresh_token);
+            console.log("Auto-login successful!");
+        }
+    });
+}
+```
+
+---
+
+### Quick Reference: Headers Cheat Sheet
+
+| Scenario | Headers Needed | Example |
+|----------|---------------|---------|
+| **User Request** | `Authorization: Bearer <token>` | Client → sample_service (test-auth) |
+| **Service-to-Service (with user)** | `Authorization: Bearer <token>` | Client → sample_service → auth_service (profile) |
+| **Service-to-Service (no user)** | `X-Service-Token: <token>`<br>`X-Service-Name: <name>` | sample_service ↔ auth_service (health) |
+| **Public Endpoint** | None | Anyone → sample_service (public) |
+
+**Note**: The `AuthServiceClient` in sample_service automatically adds service headers (`X-Service-Token`, `X-Service-Name`) when making requests to auth_service. You only need to provide the user JWT token.
+
+---
+
+### Testing Service Discovery
+
+Check which services are configured:
+
+**Sample Service Allowed Services**:
+```bash
+# In sample_service directory
+python -c "from sample_service.settings import ALLOWED_SERVICES; print('Allowed Services:', ALLOWED_SERVICES)"
+```
+
+**Auth Service Allowed Services**:
+```bash
+# In auth_service directory
+python -c "from auth_service.settings.local import ALLOWED_SERVICES; print('Allowed Services:', ALLOWED_SERVICES)"
+```
+
+---
+
 ## Architecture Decisions
 
 ### Why Separate from JWT?
