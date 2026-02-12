@@ -3,6 +3,7 @@ Service Communication Views
 Endpoints that delegate to other microservices
 """
 
+import logging
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
@@ -10,6 +11,8 @@ from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
 
 from common.authentication.jwt import ServiceJWTAuthentication
 from .clients import AuthServiceClient, ServiceCommunicationError
+
+logger = logging.getLogger(__name__)
 
 
 class UserProfileProxyView(APIView):
@@ -92,6 +95,9 @@ class UserProfileProxyView(APIView):
         token = auth_header.replace('Bearer ', '') if auth_header else None
         
         if not token:
+            logger.warning(
+                f"Profile fetch failed | reason=no_token | user={request.user.id if request.user.is_authenticated else 'anonymous'}"
+            )
             return Response(
                 {'detail': 'No authentication token provided'},
                 status=401
@@ -102,7 +108,15 @@ class UserProfileProxyView(APIView):
         
         try:
             # Make request to Auth Service
+            logger.info(
+                f"Fetching profile from auth_service | user_id={request.user.id}"
+            )
             profile_data = auth_client.get_user_profile(access_token=token)
+            
+            logger.info(
+                f"Profile fetched successfully | user_id={request.user.id} | "
+                f"profile_id={profile_data.get('id', 'N/A')}"
+            )
             
             return Response({
                 "source": "auth_service",
@@ -112,6 +126,10 @@ class UserProfileProxyView(APIView):
             })
             
         except ServiceCommunicationError as e:
+            logger.error(
+                f"Profile fetch failed | user_id={request.user.id} | "
+                f"error={e.detail} | status={e.status_code}"
+            )
             return Response(
                 {'detail': str(e.detail)},
                 status=e.status_code

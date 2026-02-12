@@ -5,10 +5,13 @@ This service DOES NOT sign tokens - it only VERIFIES tokens signed by auth_servi
 Uses the public key from auth_service to verify token signatures.
 """
 
+import logging
 import jwt
 from django.conf import settings
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.exceptions import AuthenticationFailed
+
+logger = logging.getLogger(__name__)
 
 
 class ServiceJWTAuthentication(BaseAuthentication):
@@ -39,15 +42,27 @@ class ServiceJWTAuthentication(BaseAuthentication):
         # Verify and decode token
         try:
             validated_token = self.verify_token(token)
+            user = self.get_user_from_token(validated_token)
+            
+            logger.info(
+                f"JWT auth success | user_id={user.id} | username={user.username} | "
+                f"email={user.email} | path={request.path} | ip={self.get_client_ip(request)}"
+            )
+            
+            return (user, validated_token)
+            
         except jwt.ExpiredSignatureError:
+            logger.warning(
+                f"Expired token | path={request.path} | ip={self.get_client_ip(request)}"
+            )
             raise AuthenticationFailed('Token has expired')
+            
         except jwt.InvalidTokenError as e:
+            logger.warning(
+                f"Invalid token | error={str(e)} | path={request.path} | "
+                f"ip={self.get_client_ip(request)}"
+            )
             raise AuthenticationFailed(f'Invalid token: {str(e)}')
-        
-        # Get user from token
-        user = self.get_user_from_token(validated_token)
-        
-        return (user, validated_token)
     
     def get_token_from_header(self, request):
         """
@@ -119,6 +134,15 @@ class ServiceJWTAuthentication(BaseAuthentication):
         })()
         
         return user
+    
+    def get_client_ip(self, request):
+        """Get client IP address from request"""
+        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+        if x_forwarded_for:
+            ip = x_forwarded_for.split(',')[0]
+        else:
+            ip = request.META.get('REMOTE_ADDR')
+        return ip
 
 
 def decode_token(token):

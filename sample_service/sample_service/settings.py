@@ -351,6 +351,86 @@ SPECTACULAR_SETTINGS = {
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # ==============================================================================
+# LOGGING CONFIGURATION
+# ==============================================================================
+# Simple console-only logging for development
+# Logs important events, errors, and service communication
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    
+    'formatters': {
+        'simple': {
+            'format': '{levelname} {asctime} {name} {message}',
+            'style': '{',
+        },
+    },
+    
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'simple',
+            'level': 'INFO',
+        },
+    },
+    
+    'loggers': {
+        # Django errors and warnings
+        'django': {
+            'handlers': ['console'],
+            'level': 'WARNING',  # Only warnings, errors, and critical
+            'propagate': False,
+        },
+        
+        # Request errors (500 errors)
+        'django.request': {
+            'handlers': ['console'],
+            'level': 'ERROR',  # Only errors
+            'propagate': False,
+        },
+        
+        # Security events
+        'django.security': {
+            'handlers': ['console'],
+            'level': 'WARNING',
+            'propagate': False,
+        },
+        
+        # Application modules
+        'api': {
+            'handlers': ['console'],
+            'level': 'INFO',  # API operations and errors
+            'propagate': False,
+        },
+        
+        'services': {
+            'handlers': ['console'],
+            'level': 'INFO',  # Service communication logs
+            'propagate': False,
+        },
+        
+        'common.authentication': {
+            'handlers': ['console'],
+            'level': 'INFO',  # JWT authentication logs
+            'propagate': False,
+        },
+        
+        'common.middleware': {
+            'handlers': ['console'],
+            'level': 'INFO',  # Middleware logs
+            'propagate': False,
+        },
+    },
+    
+    # Root logger - catches everything else
+    'root': {
+        'handlers': ['console'],
+        'level': 'WARNING',  # Only warnings and errors by default
+    },
+}
+
+# ==============================================================================
 # Register OpenAPI Extensions
 # ==============================================================================
 # Import authentication module to register OpenAPI extensions with drf-spectacular

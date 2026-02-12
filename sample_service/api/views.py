@@ -2,11 +2,14 @@
 Test endpoint to verify JWT authentication works
 """
 
+import logging
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from drf_spectacular.utils import extend_schema, OpenApiResponse, OpenApiExample
 from common.authentication.jwt import ServiceJWTAuthentication
+
+logger = logging.getLogger(__name__)
 
 
 class TestAuthView(APIView):
@@ -75,6 +78,11 @@ class TestAuthView(APIView):
         """
         user = request.user
         token_payload = request.auth
+        
+        logger.info(
+            f"Test auth endpoint accessed | user_id={user.id} | "
+            f"username={user.username} | email={user.email}"
+        )
         
         return Response({
             "message": "JWT verification successful!",
@@ -173,8 +181,14 @@ class HealthCheckView(APIView):
         if hasattr(request, 'is_service_request') and request.is_service_request:
             response_data["is_service_request"] = True
             response_data["calling_service"] = request.service_name
+            logger.info(
+                f"Health check | caller={request.service_name} | type=service"
+            )
         else:
             response_data["is_service_request"] = False
+            logger.info(
+                f"Health check | caller=external | type=http"
+            )
         
         return Response(response_data)
 

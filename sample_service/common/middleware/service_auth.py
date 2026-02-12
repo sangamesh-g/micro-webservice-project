@@ -12,8 +12,11 @@ How it works:
 5. If no service headers, pass through to normal authentication (JWT)
 """
 
+import logging
 from django.conf import settings
 from django.http import JsonResponse
+
+logger = logging.getLogger(__name__)
 
 
 class ServiceAuthenticationMiddleware:
@@ -36,6 +39,11 @@ class ServiceAuthenticationMiddleware:
         if service_token or service_name:
             # Both headers must be present
             if not (service_token and service_name):
+                logger.warning(
+                    f"Incomplete service auth | path={request.path} | "
+                    f"has_token={bool(service_token)} | has_name={bool(service_name)} | "
+                    f"ip={self.get_client_ip(request)}"
+                )
                 return JsonResponse({
                     'error': 'Service authentication failed',
                     'detail': 'Both X-Service-Token and X-Service-Name headers are required for service requests'
@@ -46,12 +54,20 @@ class ServiceAuthenticationMiddleware:
             expected_token = allowed_services.get(service_name)
             
             if not expected_token:
+                logger.warning(
+                    f"Unauthorized service | service={service_name} | "
+                    f"path={request.path} | ip={self.get_client_ip(request)}"
+                )
                 return JsonResponse({
                     'error': 'Service authentication failed',
                     'detail': f'Service "{service_name}" is not authorized'
                 }, status=403)
             
             if service_token != expected_token:
+                logger.warning(
+                    f"Invalid service token | service={service_name} | "
+                    f"path={request.path} | ip={self.get_client_ip(request)}"
+                )
                 return JsonResponse({
                     'error': 'Service authentication failed',
                     'detail': 'Invalid service token'
@@ -60,6 +76,11 @@ class ServiceAuthenticationMiddleware:
             # Mark request as authenticated service request
             request.is_service_request = True
             request.service_name = service_name
+            
+            logger.info(
+                f"Service auth success | service={service_name} | "
+                f"path={request.path} | ip={self.get_client_ip(request)}"
+            )
         else:
             # No service headers, this is a regular request (user JWT auth will handle it)
             request.is_service_request = False
@@ -68,3 +89,12 @@ class ServiceAuthenticationMiddleware:
         # Continue processing
         response = self.get_response(request)
         return response
+    
+    def get_client_ip(self, request):
+        """Get client IP address from request"""
+        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+        if x_forwarded_for:
+            ip = x_forwarded_for.split(',')[0]
+        else:
+            ip = request.META.get('REMOTE_ADDR')
+        return ip

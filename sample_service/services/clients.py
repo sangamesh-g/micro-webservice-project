@@ -3,9 +3,12 @@ Service Communication Clients
 Handles HTTP requests to Auth Service and other microservices
 """
 
+import logging
 import requests
 from django.conf import settings
 from rest_framework.exceptions import APIException
+
+logger = logging.getLogger(__name__)
 
 
 class ServiceCommunicationError(APIException):
@@ -69,6 +72,11 @@ class AuthServiceClient:
         if token:
             headers['Authorization'] = f'Bearer {token}'
         
+        logger.info(
+            f"Service request | method={method} | url={url} | "
+            f"has_user_token={bool(token)} | has_service_auth={bool(service_token)}"
+        )
+        
         try:
             response = requests.request(
                 method=method,
@@ -82,21 +90,37 @@ class AuthServiceClient:
             # Raise exception for 4xx/5xx status codes
             response.raise_for_status()
             
+            logger.info(
+                f"Service request success | method={method} | url={url} | status={response.status_code}"
+            )
+            
             return response.json()
             
         except requests.exceptions.Timeout:
+            logger.error(
+                f"Service request timeout | method={method} | url={url} | timeout={self.timeout}s"
+            )
             raise ServiceCommunicationError(
                 detail=f"Auth Service request timed out after {self.timeout}s"
             )
         except requests.exceptions.ConnectionError:
+            logger.error(
+                f"Service connection failed | method={method} | url={url}"
+            )
             raise ServiceCommunicationError(
                 detail="Cannot connect to Auth Service. Is it running?"
             )
         except requests.exceptions.HTTPError as e:
+            logger.error(
+                f"Service HTTP error | method={method} | url={url} | status={e.response.status_code}"
+            )
             raise ServiceCommunicationError(
                 detail=f"Auth Service returned error: {e.response.status_code}"
             )
         except requests.exceptions.RequestException as e:
+            logger.error(
+                f"Service request failed | method={method} | url={url} | error={str(e)}"
+            )
             raise ServiceCommunicationError(
                 detail=f"Service communication failed: {str(e)}"
             )
