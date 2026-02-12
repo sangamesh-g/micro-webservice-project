@@ -100,6 +100,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'common.middleware.service_auth.ServiceAuthenticationMiddleware',  # Service-to-service auth
+    'common.middleware.rate_limit.RateLimitMiddleware',  # Global rate limiting
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware', 
     'django.middleware.common.CommonMiddleware',
@@ -293,6 +294,20 @@ ALLOWED_SERVICES = {
 # Header name for service token
 SERVICE_TOKEN_HEADER = "X-Service-Token"
 SERVICE_NAME_HEADER = "X-Service-Name"
+
+
+# ==============================================================================
+# RATE LIMITING (MIDDLEWARE-LEVEL)
+# ==============================================================================
+RATE_LIMIT_ENABLED = os.getenv("RATE_LIMIT_ENABLED", "True").lower() in {"1", "true", "yes", "on"}
+RATE_LIMIT_RULES = {
+    "/api/auth/login/": os.getenv("RL_AUTH_LOGIN", "5/min"),
+    "/api/auth/register/": os.getenv("RL_AUTH_REGISTER", "10/min"),
+    "/api/auth/refresh/": os.getenv("RL_AUTH_REFRESH", "30/min"),
+    "/api/auth/logout/": os.getenv("RL_AUTH_LOGOUT", "30/min"),
+    "/api/auth/service/": os.getenv("RL_AUTH_SERVICE", "120/min"),
+    "/api/auth/": os.getenv("RL_AUTH_DEFAULT", "100/min"),
+}
 
 
 #header will be sent only if permission is set to IsAuthenticated
