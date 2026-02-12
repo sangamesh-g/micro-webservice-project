@@ -48,13 +48,15 @@ class ServiceAuthenticationMiddleware:
             if not expected_token:
                 return JsonResponse({
                     'error': 'Service authentication failed',
-                    'detail': f'Service "{service_name}" is not authorized'
+                    'detail': f'Service "{service_name}" is not authorized',
+                    'debug': f'Allowed services: {list(allowed_services.keys())}'
                 }, status=403)
             
             if service_token != expected_token:
                 return JsonResponse({
                     'error': 'Service authentication failed',
-                    'detail': 'Invalid service token'
+                    'detail': 'Invalid service token',
+                    'debug_hint': 'Token mismatch - check SERVICE_TOKEN in calling service matches ALLOWED_SERVICES in this service'
                 }, status=403)
             
             # Mark request as authenticated service request

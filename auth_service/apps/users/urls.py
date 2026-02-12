@@ -9,6 +9,10 @@ from .views.session import (
     SessionRevokeView,
     SessionRevokeAllView,
 )
+from .views.service import (
+    HealthCheckView,
+    ServiceInfoView,
+)
 
 urlpatterns = [
     # Authentication endpoints
@@ -25,4 +29,8 @@ urlpatterns = [
     path('sessions/<uuid:session_id>/', SessionDetailView.as_view(), name='session_detail'),
     path('sessions/<uuid:session_id>/revoke/', SessionRevokeView.as_view(), name='session_revoke'),
     path('sessions/revoke-all/', SessionRevokeAllView.as_view(), name='sessions_revoke_all'),
+    
+    # Service endpoints
+    path('health/', HealthCheckView.as_view(), name='health'),
+    path('info/', ServiceInfoView.as_view(), name='info'),
 ]

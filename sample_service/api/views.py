@@ -131,3 +131,99 @@ class PublicView(APIView):
             "service": "sample_service",
             "authentication_required": False
         })
+
+
+class HealthCheckView(APIView):
+    """
+    Health check endpoint for service-to-service monitoring
+    
+    GET /api/health/
+    """
+    
+    @extend_schema(
+        summary="Health Check",
+        description="Health check endpoint for monitoring and service-to-service communication",
+        tags=["Service"],
+        responses={
+            200: OpenApiResponse(
+                description="Service is healthy",
+                examples=[
+                    OpenApiExample(
+                        "Healthy",
+                        value={
+                            "status": "healthy",
+                            "service": "sample_service",
+                            "version": "1.0.0",
+                            "is_service_request": True,
+                            "calling_service": "auth_service"
+                        }
+                    )
+                ]
+            )
+        }
+    )
+    def get(self, request):
+        response_data = {
+            "status": "healthy",
+            "service": "sample_service",
+            "version": "1.0.0"
+        }
+        
+        # Add service request info if available
+        if hasattr(request, 'is_service_request') and request.is_service_request:
+            response_data["is_service_request"] = True
+            response_data["calling_service"] = request.service_name
+        else:
+            response_data["is_service_request"] = False
+        
+        return Response(response_data)
+
+
+class ServiceInfoView(APIView):
+    """
+    Service information endpoint
+    
+    GET /api/info/
+    """
+    
+    @extend_schema(
+        summary="Service Information",
+        description="Get service capabilities and configuration",
+        tags=["Service"],
+        responses={
+            200: OpenApiResponse(
+                description="Service information",
+                examples=[
+                    OpenApiExample(
+                        "Info",
+                        value={
+                            "name": "sample_service",
+                            "version": "1.0.0",
+                            "description": "Template microservice with JWT verification",
+                            "capabilities": ["jwt_verification", "service_communication"],
+                            "endpoints": ["/api/test-auth/", "/api/public/", "/api/health/", "/api/info/"]
+                        }
+                    )
+                ]
+            )
+        }
+    )
+    def get(self, request):
+        return Response({
+            "name": "sample_service",
+            "version": "1.0.0",
+            "description": "Template microservice with JWT verification",
+            "capabilities": [
+                "jwt_verification",
+                "service_communication",
+                "service_token_auth"
+            ],
+            "endpoints": [
+                "/api/test-auth/",
+                "/api/public/",
+                "/api/health/",
+                "/api/info/"
+            ],
+            "is_service_request": getattr(request, 'is_service_request', False),
+            "calling_service": getattr(request, 'service_name', None)
+        })
