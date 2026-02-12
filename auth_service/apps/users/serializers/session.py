@@ -3,6 +3,11 @@ from django.utils import timezone
 from ..models.session import UserSession
 
 
+class EmptySerializer(serializers.Serializer):
+    """Use for endpoints that do not accept a request body."""
+    pass
+
+
 class SessionSerializer(serializers.ModelSerializer):
     """
     Serializer for displaying session information
@@ -24,7 +29,7 @@ class SessionSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
     
-    def get_is_current(self, obj):
+    def get_is_current(self, obj: UserSession) -> bool:
         """Check if this is the current session"""
         request = self.context.get('request')
         if not request:
@@ -34,7 +39,7 @@ class SessionSerializer(serializers.ModelSerializer):
         current_jti = self.context.get('current_session_jti')
         return obj.refresh_token_jti == current_jti if current_jti else False
     
-    def get_is_expired(self, obj):
+    def get_is_expired(self, obj: UserSession) -> bool:
         """Check if session is expired"""
         return obj.is_expired()
 
@@ -57,7 +62,7 @@ class SessionListSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
     
-    def get_is_current(self, obj):
+    def get_is_current(self, obj: UserSession) -> bool:
         request = self.context.get('request')
         if not request:
             return False

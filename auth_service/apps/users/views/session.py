@@ -9,6 +9,7 @@ from ..models.session import UserSession
 from ..serializers.session import (
     SessionSerializer,
     SessionListSerializer,
+    EmptySerializer,
 )
 import logging
 
@@ -143,6 +144,7 @@ class SessionRevokeView(GenericAPIView):
     """
     authentication_classes = [CustomJWTAuthentication]
     permission_classes = [IsAuthenticated]
+    serializer_class = EmptySerializer
     
     @extend_schema(
         operation_id='session_revoke',
@@ -223,6 +225,7 @@ class SessionRevokeAllView(GenericAPIView):
     """
     authentication_classes = [CustomJWTAuthentication]
     permission_classes = [IsAuthenticated]
+    serializer_class = EmptySerializer
     
     @extend_schema(
         operation_id='sessions_revoke_all',
