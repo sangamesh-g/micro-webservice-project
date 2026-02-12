@@ -336,7 +336,7 @@ SPECTACULAR_SETTINGS = {
                 'type': 'http',
                 'scheme': 'bearer',
                 'bearerFormat': 'JWT',
-                'description': f'Enter JWT access token obtained from Auth Service ({auth_service_doc_url}/api/auth/login/)'
+                'description': f'JWT access token from Auth Service. Get token from: {auth_service_doc_url}/api/auth/login/ (use email/password, then paste access_token here)'
             }
         }
     },
@@ -347,6 +347,8 @@ SPECTACULAR_SETTINGS = {
     'LICENSE': {
         'name': 'MIT License',
     },
+    # Auto-detect authentication from view classes
+    'AUTHENTICATION_WHITELIST': ['common.authentication.jwt.ServiceJWTAuthentication'],
 }
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
