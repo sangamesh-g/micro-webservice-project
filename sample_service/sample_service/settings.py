@@ -93,7 +93,6 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'common.middleware.service_auth.ServiceAuthenticationMiddleware',  # Service-to-service auth
-    'common.middleware.rate_limit.RateLimitMiddleware',  # Global rate limiting
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -205,18 +204,6 @@ ALLOWED_SERVICES = {
 # Header name for service token
 SERVICE_TOKEN_HEADER = "X-Service-Token"
 SERVICE_NAME_HEADER = "X-Service-Name"
-
-
-# ==============================================================================
-# RATE LIMITING (MIDDLEWARE-LEVEL)
-# ==============================================================================
-RATE_LIMIT_ENABLED = os.getenv("RATE_LIMIT_ENABLED", "True").lower() in {"1", "true", "yes", "on"}
-RATE_LIMIT_RULES = {
-    "/api/public/": os.getenv("RL_PUBLIC", "30/min"),
-    "/api/users/": os.getenv("RL_USERS", "60/min"),
-    "/api/services/": os.getenv("RL_SERVICE_PROXY", "120/min"),
-    "/api/": os.getenv("RL_API_DEFAULT", "100/min"),
-}
 
 
 # ==============================================================================
