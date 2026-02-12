@@ -133,6 +133,34 @@ DATABASES = {
     }
 }
 
+# ==============================================================================
+# CACHE / REDIS CONFIGURATION
+# ==============================================================================
+# Set USE_REDIS=True and REDIS_URL in .env to enable Redis cache backend.
+USE_REDIS = os.getenv("USE_REDIS", "False").lower() in {"1", "true", "yes", "on"}
+REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379/1")
+
+if USE_REDIS:
+    CACHES = {
+        "default": {
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": REDIS_URL,
+            "OPTIONS": {
+                "CLIENT_CLASS": "django_redis.client.DefaultClient",
+            },
+            "KEY_PREFIX": os.getenv("CACHE_KEY_PREFIX", "sample_service"),
+            "TIMEOUT": int(os.getenv("CACHE_DEFAULT_TIMEOUT", "300")),
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "sample-service-local-cache",
+            "TIMEOUT": int(os.getenv("CACHE_DEFAULT_TIMEOUT", "300")),
+        }
+    }
+
 
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators
@@ -205,6 +233,17 @@ ALLOWED_SERVICES = {
 SERVICE_TOKEN_HEADER = "X-Service-Token"
 SERVICE_NAME_HEADER = "X-Service-Name"
 
+# ==============================================================================
+# RATE LIMITING (MIDDLEWARE-LEVEL)
+# ==============================================================================
+RATE_LIMIT_ENABLED = os.getenv("RATE_LIMIT_ENABLED", "True").lower() in {"1", "true", "yes", "on"}
+RATE_LIMIT_RULES = {
+    "/api/public/": os.getenv("RL_PUBLIC", "40/min"),
+    "/api/users/": os.getenv("RL_USERS", "80/min"),
+    "/api/services/": os.getenv("RL_SERVICE_PROXY", "120/min"),
+    "/api/": os.getenv("RL_API_DEFAULT", "100/min"),
+}
+
 
 # ==============================================================================
 # JWT SETTINGS - TOKEN VERIFICATION ONLY (Tokens signed by auth_service)
@@ -244,7 +283,32 @@ REST_FRAMEWORK = {
         "rest_framework.renderers.BrowsableAPIRenderer",
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": os.getenv("DRF_THROTTLE_ANON", "200/day"),
+        "user": os.getenv("DRF_THROTTLE_USER", "1500/day"),
+    },
 }
+
+# ==============================================================================
+# CELERY CONFIGURATION (ASYNC TASKS)
+# ==============================================================================
+# Set CELERY_ENABLED=True for real async execution via Redis/RabbitMQ.
+CELERY_ENABLED = os.getenv("CELERY_ENABLED", "False").lower() in {"1", "true", "yes", "on"}
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", REDIS_URL)
+CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", REDIS_URL)
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_TIME_LIMIT = int(os.getenv("CELERY_TASK_TIME_LIMIT", "300"))
+CELERY_TASK_SOFT_TIME_LIMIT = int(os.getenv("CELERY_TASK_SOFT_TIME_LIMIT", "240"))
+CELERY_TASK_ALWAYS_EAGER = not CELERY_ENABLED
+CELERY_TASK_EAGER_PROPAGATES = True
 
 # ==============================================================================
 # CORS SETTINGS
