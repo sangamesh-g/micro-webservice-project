@@ -40,6 +40,34 @@ class AuthServiceClient:
             'http://localhost:8000'
         )
         self.timeout = getattr(settings, 'SERVICE_TIMEOUT', 5)  # 5 second timeout
+
+    def _build_service_headers(self):
+        """
+        Build required service-to-service authentication headers.
+        """
+        service_token = str(getattr(settings, 'SERVICE_TOKEN', '')).strip()
+        service_name = str(getattr(settings, 'SERVICE_NAME', '')).strip()
+        token_header = getattr(settings, 'SERVICE_TOKEN_HEADER', 'X-Service-Token')
+        name_header = getattr(settings, 'SERVICE_NAME_HEADER', 'X-Service-Name')
+
+        if not service_token or not service_name:
+            logger.error(
+                "[S2S REQUEST] Missing service auth configuration | "
+                "has_service_token=%s | has_service_name=%s",
+                bool(service_token),
+                bool(service_name),
+            )
+            raise ServiceCommunicationError(
+                detail=(
+                    "Service authentication configuration missing. "
+                    "Set SERVICE_TOKEN and SERVICE_NAME in sample_service settings/env."
+                )
+            )
+
+        return {
+            token_header: service_token,
+            name_header: service_name,
+        }
     
     def _make_request(self, method, endpoint, token=None, data=None, params=None):
         """
@@ -59,14 +87,8 @@ class AuthServiceClient:
             ServiceCommunicationError: If request fails
         """
         url = f"{self.base_url}{endpoint}"
-        headers = {}
-        
-        # Add service-to-service authentication headers
-        service_token = getattr(settings, 'SERVICE_TOKEN', None)
-        service_name = getattr(settings, 'SERVICE_NAME', None)
-        if service_token and service_name:
-            headers['X-Service-Token'] = service_token
-            headers['X-Service-Name'] = service_name
+        headers = self._build_service_headers()
+        service_name = str(getattr(settings, 'SERVICE_NAME', '')).strip()
         
         # Add user JWT token if provided (for user-specific requests)
         if token:
@@ -77,7 +99,7 @@ class AuthServiceClient:
         print(f"URL: {url}")
         print(f"Method: {method}")
         print(f"Service Name: {service_name}")
-        print(f"Has Service Token: {bool(service_token)}")
+        print(f"Has Service Token: {bool(headers.get(getattr(settings, 'SERVICE_TOKEN_HEADER', 'X-Service-Token')))}")
         print(f"Has User JWT Token: {bool(token)}")
         if data:
             print(f"Request Data: {data}")
@@ -87,7 +109,7 @@ class AuthServiceClient:
         
         logger.info(
             f"[S2S REQUEST] Calling auth_service | method={method} | url={url} | "
-            f"has_user_token={bool(token)} | has_service_auth={bool(service_token)}"
+            f"has_user_token={bool(token)} | has_service_auth={True}"
         )
         
         try:
