@@ -95,6 +95,182 @@ headers = {
 }
 ```
 
+---
+
+## Important: Service Token vs User Token
+
+### They Are NOT Replacements - Both Are Needed!
+
+**Common Misunderstanding:**
+❌ **WRONG**: "Service tokens replace user tokens"
+✅ **CORRECT**: "Service tokens authenticate the SERVICE, user tokens authenticate the USER"
+
+They are **complementary**, not replacements!
+
+### Service Token (NEW)
+**Purpose**: Authenticates which SERVICE is making the call
+
+**Headers**:
+```
+X-Service-Token: sample-service-secret-token-2024
+X-Service-Name: sample_service
+```
+
+**What it proves**: "I am sample_service and I'm authorized to call you"
+
+**Used for**: Service-to-service authentication at the middleware level
+
+### User Token (EXISTING - Still Needed!)
+**Purpose**: Authenticates which USER the request is about
+
+**Header**:
+```
+Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGc...
+```
+
+**What it proves**: "Get data for user_id=123 (from JWT payload)"
+
+**Used for**: User-specific operations
+
+### When To Use Each Token
+
+#### ✅ BOTH Tokens (Service + User)
+**Use case**: Service makes request on behalf of a user
+
+**Example**: Sample service calls auth_service to get user profile
+```python
+# sample_service calls auth_service
+headers = {
+    'X-Service-Token': 'sample-service-token',  # ← Proves I'm sample_service
+    'X-Service-Name': 'sample_service',          # ← Proves I'm allowed to call
+    'Authorization': 'Bearer user-jwt-token',    # ← Get data for THIS user
+}
+
+# Auth service receives request:
+# ✓ Middleware validates: sample_service is allowed (service auth)
+# ✓ View validates: user token is valid (user auth)
+# ✓ Returns: data for user_id from JWT
+```
+
+**Methods that need BOTH**:
+- `get_user_profile(access_token)` - needs to know WHICH user
+- `get_user_sessions(access_token)` - needs to know WHICH user
+- Any user-specific data fetch
+
+#### ✅ Service Token ONLY
+**Use case**: Pure service-to-service communication (no specific user)
+
+**Example**: Health check, batch processing, service status
+```python
+headers = {
+    'X-Service-Token': 'sample-service-token',  # ← Proves I'm sample_service
+    'X-Service-Name': 'sample_service',          # ← Proves I'm allowed to call
+    # NO Authorization header - not about a specific user
+}
+```
+
+**Methods that need ONLY service token**:
+- Health checks
+- Service statistics
+- Batch operations
+- Admin operations (service-level, not user-level)
+
+### Current Implementation is CORRECT!
+
+The code in `services/clients.py` is correct:
+
+```python
+def _make_request(self, method, endpoint, token=None, data=None, params=None):
+    headers = {}
+    
+    # Always add service authentication
+    headers['X-Service-Token'] = settings.SERVICE_TOKEN
+    headers['X-Service-Name'] = settings.SERVICE_NAME
+    
+    # Optionally add user token (if provided)
+    if token:
+        headers['Authorization'] = f'Bearer {token}'
+```
+
+**Why this is correct**:
+- Service headers are ALWAYS added (for service auth)
+- User token is OPTIONAL (only for user-specific requests)
+- They work together, not as replacements
+
+### Example: Get User Profile Flow
+
+```
+User Browser → sample_service → auth_service
+
+1. User sends request to sample_service:
+   Authorization: Bearer <user-jwt>
+
+2. sample_service validates token locally ✓
+
+3. sample_service calls auth_service with:
+   X-Service-Token: sample-service-token    ← "I'm sample_service"
+   X-Service-Name: sample_service            ← "I'm allowed to call"
+   Authorization: Bearer <user-jwt>          ← "Get data for THIS user"
+
+4. auth_service middleware validates:
+   - Is sample_service allowed? ✓ (checks ALLOWED_SERVICES)
+   - Is token correct? ✓ (compares with expected token)
+
+5. auth_service view validates:
+   - Is user JWT valid? ✓
+   - Extract user_id from JWT
+   - Return profile for that user_id
+
+6. sample_service returns data to user
+```
+
+**Why we need BOTH tokens**:
+- **Service token**: Without this, auth_service would reject the request (403 Forbidden - "You're not an allowed service")
+- **User token**: Without this, auth_service wouldn't know WHICH user's profile to return
+
+### Summary Table
+
+| Scenario | Service Token | User Token | Example |
+|----------|---------------|------------|---------|
+| User profile fetch | ✅ Required | ✅ Required | `get_user_profile(token)` |
+| User sessions | ✅ Required | ✅ Required | `get_user_sessions(token)` |
+| Health check | ✅ Required | ❌ Not needed | `health_check()` |
+| Service stats | ✅ Required | ❌ Not needed | `get_statistics()` |
+| Batch job | ✅ Required | ❌ Not needed | `process_batch()` |
+
+**Bottom line**: DON'T remove user token handling - it's still needed!
+
+### When You DON'T Need User Token
+
+Add methods for pure service operations:
+
+```python
+# In AuthServiceClient
+def get_service_statistics(self):
+    """
+    Get service statistics - no user needed
+    """
+    return self._make_request(
+        method='GET',
+        endpoint='/api/admin/statistics/',
+        # No token parameter - pure service request
+    )
+
+def sync_service_configuration(self):
+    """
+    Sync configuration between services
+    """
+    return self._make_request(
+        method='GET',
+        endpoint='/api/admin/config/',
+        # No token parameter
+    )
+```
+
+These requests would only have service headers, no user JWT.
+
+---
+
 ## Security Features
 
 ### 1. Token Validation
