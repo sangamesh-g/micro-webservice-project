@@ -99,6 +99,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
+    'common.middleware.service_auth.ServiceAuthenticationMiddleware',  # Service-to-service auth
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware', 
     'django.middleware.common.CommonMiddleware',
@@ -275,6 +276,24 @@ REST_FRAMEWORK = {
     },
 }
 
+# ==============================================================================
+# SERVICE-TO-SERVICE AUTHENTICATION
+# ==============================================================================
+# This service's own token for authenticating to other services
+SERVICE_TOKEN = os.getenv("SERVICE_TOKEN", "auth-service-secret-token-2024")
+SERVICE_NAME = os.getenv("SERVICE_NAME", "auth_service")
+
+# Allowed services that can call this service (service_name: token)
+ALLOWED_SERVICES = {
+    "sample_service": os.getenv("SAMPLE_SERVICE_TOKEN", "sample-service-secret-token-2024"),
+    # Add more services as needed
+    # "payment_service": os.getenv("PAYMENT_SERVICE_TOKEN", "payment-service-token"),
+}
+
+# Header name for service token
+SERVICE_TOKEN_HEADER = "X-Service-Token"
+SERVICE_NAME_HEADER = "X-Service-Name"
+
 
 #header will be sent only if permission is set to IsAuthenticated
 # DRF-Spectacular settings for Swagger UI
@@ -337,6 +356,8 @@ CORS_ALLOW_HEADERS = [
     'user-agent',
     'x-csrftoken',
     'x-requested-with',
+    'x-service-token',  # Service-to-service authentication
+    'x-service-name',   # Service identification
 ]
 
 # HTTP methods that are allowed in CORS requests

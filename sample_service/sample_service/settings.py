@@ -25,11 +25,22 @@ load_dotenv(BASE_DIR / ".env")
 # Load public key for JWT verification (from auth_service)
 PUBLIC_KEY_PATH = os.getenv(
     "AUTH_PUBLIC_KEY_PATH",
-    str(Path(__file__).resolve().parent / "keys" / "public.pem"),
+    str(BASE_DIR / "sample_service" / "keys" / "public.pem"),
 )
+# Ensure the path is absolute
+if not Path(PUBLIC_KEY_PATH).is_absolute():
+    PUBLIC_KEY_PATH = str(BASE_DIR / PUBLIC_KEY_PATH)
+
 PUBLIC_KEY = os.getenv("AUTH_PUBLIC_KEY")
 if not PUBLIC_KEY:
-    PUBLIC_KEY = Path(PUBLIC_KEY_PATH).read_text()
+    public_key_file = Path(PUBLIC_KEY_PATH)
+    if not public_key_file.exists():
+        raise FileNotFoundError(
+            f"Public key file not found at: {PUBLIC_KEY_PATH}\n"
+            f"BASE_DIR: {BASE_DIR}\n"
+            f"Please ensure the public key exists or set AUTH_PUBLIC_KEY environment variable."
+        )
+    PUBLIC_KEY = public_key_file.read_text()
 
 
 # Quick-start development settings - unsuitable for production
@@ -81,6 +92,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
+    'common.middleware.service_auth.ServiceAuthenticationMiddleware',  # Service-to-service auth
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -176,6 +188,25 @@ SERVICE_TIMEOUT = int(os.getenv("SERVICE_TIMEOUT", "5"))
 SERVICE_JWT_TOKEN = os.getenv("SERVICE_JWT_TOKEN", "")
 
 # ==============================================================================
+# SERVICE-TO-SERVICE AUTHENTICATION
+# ==============================================================================
+# This service's own token for authenticating to other services
+SERVICE_TOKEN = os.getenv("SERVICE_TOKEN", "sample-service-secret-token-2024")
+SERVICE_NAME = os.getenv("SERVICE_NAME", "sample_service")
+
+# Allowed services that can call this service (service_name: token)
+ALLOWED_SERVICES = {
+    "auth_service": os.getenv("AUTH_SERVICE_TOKEN", "auth-service-secret-token-2024"),
+    # Add more services as needed
+    # "payment_service": os.getenv("PAYMENT_SERVICE_TOKEN", "payment-service-token"),
+}
+
+# Header name for service token
+SERVICE_TOKEN_HEADER = "X-Service-Token"
+SERVICE_NAME_HEADER = "X-Service-Name"
+
+
+# ==============================================================================
 # JWT SETTINGS - TOKEN VERIFICATION ONLY (Tokens signed by auth_service)
 # ==============================================================================
 
@@ -242,6 +273,8 @@ CORS_ALLOW_HEADERS = [
     'user-agent',
     'x-csrftoken',
     'x-requested-with',
+    'x-service-token',  # Service-to-service authentication
+    'x-service-name',   # Service identification
 ]
 
 # HTTP methods that are allowed in CORS requests

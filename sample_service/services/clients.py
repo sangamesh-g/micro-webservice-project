@@ -58,6 +58,14 @@ class AuthServiceClient:
         url = f"{self.base_url}{endpoint}"
         headers = {}
         
+        # Add service-to-service authentication headers
+        service_token = getattr(settings, 'SERVICE_TOKEN', None)
+        service_name = getattr(settings, 'SERVICE_NAME', None)
+        if service_token and service_name:
+            headers['X-Service-Token'] = service_token
+            headers['X-Service-Name'] = service_name
+        
+        # Add user JWT token if provided (for user-specific requests)
         if token:
             headers['Authorization'] = f'Bearer {token}'
         
@@ -155,6 +163,41 @@ class AuthServiceClient:
             method='POST',
             endpoint='/api/auth/logout/',
             data={'refresh': refresh_token}
+        )
+    
+    # ========================================================================
+    # Service-to-Service Methods (No User Token Needed)
+    # ========================================================================
+    
+    def health_check(self):
+        """
+        Check if Auth Service is healthy
+        
+        This is a pure service-to-service call - no user context needed.
+        Only service authentication headers are sent.
+        
+        Returns:
+            dict: Health status
+        """
+        return self._make_request(
+            method='GET',
+            endpoint='/api/health/',
+            # No token parameter - pure service request
+        )
+    
+    def get_service_info(self):
+        """
+        Get Auth Service information and capabilities
+        
+        Pure service-to-service call to get service metadata.
+        
+        Returns:
+            dict: Service information
+        """
+        return self._make_request(
+            method='GET',
+            endpoint='/api/info/',
+            # No token parameter
         )
 
 
