@@ -72,8 +72,21 @@ class AuthServiceClient:
         if token:
             headers['Authorization'] = f'Bearer {token}'
         
+        print(f"\n{'='*80}")
+        print(f"[SAMPLE_SERVICE] Making request to AUTH_SERVICE")
+        print(f"URL: {url}")
+        print(f"Method: {method}")
+        print(f"Service Name: {service_name}")
+        print(f"Has Service Token: {bool(service_token)}")
+        print(f"Has User JWT Token: {bool(token)}")
+        if data:
+            print(f"Request Data: {data}")
+        if params:
+            print(f"Query Params: {params}")
+        print(f"{'='*80}\n")
+        
         logger.info(
-            f"Service request | method={method} | url={url} | "
+            f"[S2S REQUEST] Calling auth_service | method={method} | url={url} | "
             f"has_user_token={bool(token)} | has_service_auth={bool(service_token)}"
         )
         
@@ -90,36 +103,55 @@ class AuthServiceClient:
             # Raise exception for 4xx/5xx status codes
             response.raise_for_status()
             
+            response_data = response.json()
+            
+            print(f"\n✅ [SAMPLE_SERVICE] Response received from AUTH_SERVICE")
+            print(f"Status: {response.status_code}")
+            print(f"Response Data: {response_data}\n")
+            
             logger.info(
-                f"Service request success | method={method} | url={url} | status={response.status_code}"
+                f"[S2S RESPONSE] ✅ Success from auth_service | method={method} | url={url} | status={response.status_code}"
             )
             
-            return response.json()
+            return response_data
             
         except requests.exceptions.Timeout:
+            print(f"\n❌ [SAMPLE_SERVICE] Request TIMEOUT to AUTH_SERVICE")
+            print(f"URL: {url}")
+            print(f"Timeout: {self.timeout}s\n")
             logger.error(
-                f"Service request timeout | method={method} | url={url} | timeout={self.timeout}s"
+                f"[S2S ERROR] Timeout | method={method} | url={url} | timeout={self.timeout}s"
             )
             raise ServiceCommunicationError(
                 detail=f"Auth Service request timed out after {self.timeout}s"
             )
         except requests.exceptions.ConnectionError:
+            print(f"\n❌ [SAMPLE_SERVICE] CONNECTION ERROR to AUTH_SERVICE")
+            print(f"URL: {url}")
+            print(f"Error: Cannot connect - is auth_service running?\n")
             logger.error(
-                f"Service connection failed | method={method} | url={url}"
+                f"[S2S ERROR] Connection failed | method={method} | url={url}"
             )
             raise ServiceCommunicationError(
                 detail="Cannot connect to Auth Service. Is it running?"
             )
         except requests.exceptions.HTTPError as e:
+            print(f"\n❌ [SAMPLE_SERVICE] HTTP ERROR from AUTH_SERVICE")
+            print(f"URL: {url}")
+            print(f"Status Code: {e.response.status_code}")
+            print(f"Response: {e.response.text}\n")
             logger.error(
-                f"Service HTTP error | method={method} | url={url} | status={e.response.status_code}"
+                f"[S2S ERROR] HTTP error | method={method} | url={url} | status={e.response.status_code}"
             )
             raise ServiceCommunicationError(
                 detail=f"Auth Service returned error: {e.response.status_code}"
             )
         except requests.exceptions.RequestException as e:
+            print(f"\n❌ [SAMPLE_SERVICE] REQUEST ERROR to AUTH_SERVICE")
+            print(f"URL: {url}")
+            print(f"Error: {str(e)}\n")
             logger.error(
-                f"Service request failed | method={method} | url={url} | error={str(e)}"
+                f"[S2S ERROR] Request failed | method={method} | url={url} | error={str(e)}"
             )
             raise ServiceCommunicationError(
                 detail=f"Service communication failed: {str(e)}"

@@ -87,6 +87,19 @@ class UserProfileView(APIView):
         
         USES: ProfileResponse.profile_retrieval_success(), ProfileNotFound
         """
+        # Log service-to-service request if applicable
+        is_service_request = getattr(request, 'is_service_request', False)
+        service_name = getattr(request, 'service_name', None)
+        
+        if is_service_request:
+            print(f"\n🔄 [AUTH_SERVICE] Profile request from service: {service_name}")
+            print(f"   User ID: {request.user.id}")
+            print(f"   User Email: {request.user.email}\n")
+            logger.info(
+                f"[S2S] Profile retrieved by service | service={service_name} | "
+                f"user_id={request.user.id}"
+            )
+        
         try:
             profile = request.user.profile
             logger.info(f"Profile retrieved | user_id={request.user.id}")

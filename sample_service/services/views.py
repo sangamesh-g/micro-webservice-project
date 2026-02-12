@@ -108,13 +108,17 @@ class UserProfileProxyView(APIView):
         
         try:
             # Make request to Auth Service
+            print(f"\n🚀 [SAMPLE_SERVICE] Initiating profile fetch for user {request.user.id}")
             logger.info(
-                f"Fetching profile from auth_service | user_id={request.user.id}"
+                f"[S2S] Fetching profile from auth_service | user_id={request.user.id}"
             )
             profile_data = auth_client.get_user_profile(access_token=token)
             
+            print(f"\n✅ [SAMPLE_SERVICE] Profile fetch completed successfully")
+            print(f"   User ID: {request.user.id}")
+            print(f"   Profile ID: {profile_data.get('id', 'N/A')}\n")
             logger.info(
-                f"Profile fetched successfully | user_id={request.user.id} | "
+                f"[S2S] Profile fetched successfully | user_id={request.user.id} | "
                 f"profile_id={profile_data.get('id', 'N/A')}"
             )
             
