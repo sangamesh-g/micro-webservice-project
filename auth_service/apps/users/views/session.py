@@ -34,6 +34,10 @@ class UserSessionsView(ListAPIView):
     authentication_classes = [CustomJWTAuthentication]
     permission_classes = [IsAuthenticated]
     serializer_class = SessionListSerializer
+    filterset_fields = ['is_active', 'ip_address']
+    search_fields = ['ip_address', 'refresh_token_jti']
+    ordering_fields = ['created_at', 'last_activity', 'expires_at']
+    ordering = ['-created_at']
     
     @extend_schema(
         operation_id='sessions_list',
