@@ -266,6 +266,7 @@ REST_FRAMEWORK = {
         "rest_framework.filters.SearchFilter",
         "rest_framework.filters.OrderingFilter",
     ],
+    # even though filter,pagination and page_size is defined ,we should write logic in viewset to use it, otherwise it will not work
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": int(os.getenv("DRF_PAGE_SIZE", "20")),
     "DEFAULT_THROTTLE_CLASSES": [
