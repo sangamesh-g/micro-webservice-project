@@ -1,11 +1,13 @@
 # Custom JWT Setup Documentation
 
 ## Overview
+
 This authentication service now includes custom JWT tokens with additional user claims beyond the default user_id.
 
 ## Custom Claims Included
 
 Every JWT token (both access and refresh) now includes:
+
 - `user_id` - User's UUID (default)
 - `username` - User's username (NEW)
 - `email` - User's email address
@@ -15,28 +17,34 @@ Every JWT token (both access and refresh) now includes:
 ## Implementation Details
 
 ### 1. Custom Token Serializer
+
 **File**: `apps/users/serializers/custom_token.py`
 
 - `CustomTokenObtainPairSerializer` - Extends SimpleJWT's serializer to add custom claims
 - `get_tokens_for_user()` - Helper function to generate tokens with all custom claims
 
 ### 2. Token Service Updates
+
 **File**: `apps/users/services/token_service.py`
 
 Updated methods:
+
 - `issue_tokens()` - Now uses custom token generation
 - `create_access_token()` - Includes username and full_name in access tokens
 - `refresh_tokens()` - Maintains custom claims during token rotation
 
 ### 3. JWT Settings
+
 **File**: `auth_service/settings/base.py`
 
 Added configuration:
+
 ```python
 "TOKEN_OBTAIN_SERIALIZER": "apps.users.serializers.custom_token.CustomTokenObtainPairSerializer"
 ```
 
 ### 4. Custom Authentication Class
+
 **File**: `common/authentication/jwt.py`
 
 - `CustomJWTAuthentication` - Validates custom claims (e.g., username consistency)
@@ -45,6 +53,7 @@ Added configuration:
 ## Usage Examples
 
 ### 1. Login/Register - Issue Tokens
+
 ```python
 from apps.users.services.token_service import TokenService
 
@@ -54,6 +63,7 @@ tokens = TokenService.issue_tokens(user)
 ```
 
 ### 2. Decode Token to Get Custom Claims
+
 ```python
 from common.authentication.jwt import decode_token
 
@@ -72,28 +82,30 @@ claims = decode_token(access_token)
 ```
 
 ### 3. Verify Token in Views
+
 ```python
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
 class ProtectedView(APIView):
     permission_classes = [IsAuthenticated]
-    
+
     def get(self, request):
         # Access custom claims from request.user
         username = request.user.username
         email = request.user.email
-        
+
         # Or decode the token manually
         token = request.META.get('HTTP_AUTHORIZATION', '').split(' ')[1]
         claims = decode_token(token)
-        
+
         return Response({'username': claims['username']})
 ```
 
 ## Token Structure
 
 ### Access Token Payload
+
 ```json
 {
   "token_type": "access",
@@ -109,6 +121,7 @@ class ProtectedView(APIView):
 ```
 
 ### Refresh Token Payload
+
 ```json
 {
   "token_type": "refresh",
@@ -156,6 +169,7 @@ print(claims)
 ## Future Enhancements
 
 Consider adding:
+
 - User roles/permissions as claims
 - Team/organization ID for multi-tenancy
 - Custom expiration times based on user type

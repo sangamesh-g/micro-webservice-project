@@ -3,11 +3,13 @@
 ## 🔧 Django Settings Configuration
 
 ### Production Settings Error
+
 ```bash
 CommandError: You must set settings.ALLOWED_HOSTS if DEBUG is False.
 ```
 
 **Solution:**
+
 ```python
 os.environ.setdefault(
     "DJANGO_SETTINGS_MODULE",
@@ -18,6 +20,7 @@ os.environ.setdefault(
 In `production.py`, set `DEBUG = False` and configure `ALLOWED_HOSTS`.
 
 **What this does:**
+
 - `"config.settings.production"` → Django uses production settings
 - Controls DEBUG, ALLOWED_HOSTS, database, security, etc.
 
@@ -28,6 +31,7 @@ In `production.py`, set `DEBUG = False` and configure `ALLOWED_HOSTS`.
 ### Auth Service Responsibilities
 
 #### ✅ **Auth Service OWNS:**
+
 - User model
 - Authentication
 - Authorization
@@ -37,6 +41,7 @@ In `production.py`, set `DEBUG = False` and configure `ALLOWED_HOSTS`.
 - Inter-service identity verification
 
 #### ❌ **Auth Service MUST NOT OWN:**
+
 - Business logic
 - Courses
 - Blogs
@@ -49,6 +54,7 @@ In `production.py`, set `DEBUG = False` and configure `ALLOWED_HOSTS`.
 ## 📁 Project Structure
 
 ### Recommended Structure
+
 ```
 auth_service/
 │
@@ -92,16 +98,20 @@ auth_service/
 ## 🔍 Django Model Import Behavior
 
 ### Single File Structure
+
 ```
 user/
 ├── models.py
 ```
+
 Django internally does:
+
 ```python
 import user.models
 ```
 
 ### Directory Structure
+
 ```
 user/
 ├── models/
@@ -113,6 +123,7 @@ user/
 Means: `import user/models/__init__.py`
 
 Django internally does:
+
 ```python
 import user.models
 ```
@@ -126,11 +137,13 @@ import user.models
 JWT (JSON Web Token) is a compact, stateless, cryptographically signed token format used to securely transmit claims between parties, most commonly for authentication and authorization in distributed systems.
 
 **Key Benefits:**
+
 - ✅ Stateless authentication
 - ✅ Horizontal scaling (no shared session store)
 - ✅ Service-to-service auth in microservices
 
 **Core Concept:**
+
 > A JWT is a self-contained proof that "someone authenticated, at some time, with these attributes, and the issuer vouches for it."
 
 ---

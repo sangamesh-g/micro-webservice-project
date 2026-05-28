@@ -5,6 +5,7 @@
 This service **ONLY VERIFIES** tokens. It does NOT create or sign tokens.
 
 Think of it like this:
+
 - **auth_service** = Bank that issues ID cards (signs tokens with private key)
 - **sample_service** = Security guard checking ID cards (verifies with public key)
 
@@ -28,17 +29,17 @@ Django REST Framework automatically calls our `ServiceJWTAuthentication.authenti
 def authenticate(self, request):
     # 1. Extract token from header
     token = self.get_token_from_header(request)
-    
+
     # 2. If no token, allow anonymous access
     if not token:
         return None
-    
+
     # 3. Verify the token
     validated_token = self.verify_token(token)
-    
+
     # 4. Extract user info from token
     user = self.get_user_from_token(validated_token)
-    
+
     # 5. Return user and token
     return (user, validated_token)
 ```
@@ -54,22 +55,23 @@ def get_token_from_header(self, request):
     # Get Authorization header
     # Example: "Bearer eyJhbGc..."
     auth_header = request.META.get('HTTP_AUTHORIZATION', '')
-    
+
     if not auth_header:
         return None
-    
+
     # Split into ["Bearer", "eyJhbGc..."]
     parts = auth_header.split()
-    
+
     # Check format is correct
     if len(parts) != 2 or parts[0].lower() != 'bearer':
         return None
-    
+
     # Return just the token part
     return parts[1]
 ```
 
 **What this does:**
+
 1. Looks for the `Authorization` header
 2. Splits "Bearer token" into 2 parts
 3. Takes only the token (2nd part)
@@ -114,6 +116,7 @@ eyJhbGc...  .  eyJ1c2VyX2lk...  .  SflKxwRJ...
 ```
 
 **Code does:**
+
 ```python
 # Inside jwt.decode()
 parts = token.split('.')
@@ -143,6 +146,7 @@ header_json = json.loads(header_decoded)
 ```
 
 **What it checks:**
+
 - Is the algorithm RS256?
 - Is it a JWT type?
 
@@ -171,6 +175,7 @@ payload_json = json.loads(payload_decoded)
 ```
 
 **What it extracts:**
+
 - All the user information
 - Expiration time (exp)
 - Issued at time (iat)
@@ -210,7 +215,7 @@ try:
     )
     # If we reach here, signature is VALID!
     print("✅ Signature verified! Token is authentic!")
-    
+
 except Exception:
     # If verification fails, token is FAKE or TAMPERED
     raise InvalidTokenError("❌ Signature verification failed!")
@@ -243,6 +248,7 @@ sample_service (has PUBLIC KEY):
 ```
 
 **Magic of Public Key Cryptography:**
+
 - Only **PRIVATE KEY** can create valid signatures
 - **PUBLIC KEY** can verify those signatures
 - But PUBLIC KEY **CANNOT** create signatures
@@ -264,6 +270,7 @@ if current_timestamp > exp_timestamp:
 ```
 
 **What it checks:**
+
 - Is current time > expiration time?
 - If yes → Token expired! ❌
 - If no → Token still valid! ✅
@@ -280,6 +287,7 @@ return payload_json
 ```
 
 **Returns:**
+
 ```python
 {
     "user_id": "550e8400-e29b-41d4-a716-446655440000",
@@ -343,10 +351,10 @@ After token is verified, we create a user object:
 def get_user_from_token(self, validated_token):
     # Extract user_id from validated token
     user_id = validated_token.get('user_id')
-    
+
     if not user_id:
         raise AuthenticationFailed('Token does not contain user_id')
-    
+
     # Create a minimal user object from token claims
     user = type('User', (), {
         'id': validated_token.get('user_id'),
@@ -357,17 +365,19 @@ def get_user_from_token(self, validated_token):
         'is_authenticated': True,
         'is_anonymous': False,
     })()
-    
+
     return user
 ```
 
 **What this does:**
+
 1. Extracts all user info from token
 2. Creates a simple Python object (not saving to database)
 3. Sets `is_authenticated = True`
 4. Returns the user object
 
 **Why no database?**
+
 - User info is IN THE TOKEN!
 - We don't need to query auth_service database
 - Token has all the info we need
@@ -380,12 +390,13 @@ def get_user_from_token(self, validated_token):
 ```python
 def authenticate(self, request):
     # ... all the above steps ...
-    
+
     # Return tuple: (user, validated_token)
     return (user, validated_token)
 ```
 
 **Django then:**
+
 1. Sets `request.user` = the user object
 2. Sets `request.auth` = the validated token payload
 3. Allows access to the protected view!
@@ -395,6 +406,7 @@ def authenticate(self, request):
 ## 📝 Complete Example
 
 ### Request:
+
 ```http
 GET /api/test-auth/
 Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...
@@ -494,10 +506,13 @@ Compare: "abc123def..." == "abc123def..."
 ## 🎯 Key Takeaways
 
 ### 1. **One Line Does Everything**
+
 ```python
 validated_token = self.verify_token(token)
 ```
+
 This calls `jwt.decode()` which:
+
 - ✅ Splits the token
 - ✅ Decodes header and payload
 - ✅ Verifies signature with public key
@@ -505,16 +520,19 @@ This calls `jwt.decode()` which:
 - ✅ Returns user data
 
 ### 2. **No Database Needed**
+
 - User info is IN the token
 - Token is cryptographically verified
 - We trust the data because signature proves it came from auth_service
 
 ### 3. **Stateless Authentication**
+
 - sample_service doesn't store anything
 - No sessions, no user database
 - Just verify and extract!
 
 ### 4. **Security Through Cryptography**
+
 - PUBLIC KEY can only verify, not sign
 - Only PRIVATE KEY (in auth_service) can create valid tokens
 - Any tampering breaks the signature
@@ -524,6 +542,7 @@ This calls `jwt.decode()` which:
 ## 📊 Settings Configuration
 
 ### In `settings.py`:
+
 ```python
 # Public key from auth_service
 PUBLIC_KEY = (Path(__file__).parent / 'keys' / 'public.pem').read_text()
@@ -531,12 +550,13 @@ PUBLIC_KEY = (Path(__file__).parent / 'keys' / 'public.pem').read_text()
 SIMPLE_JWT = {
     "ALGORITHM": "RS256",
     "VERIFYING_KEY": PUBLIC_KEY,  # ← Used by jwt.decode()
-    
+
     # NOTE: No SIGNING_KEY because we don't sign tokens!
 }
 ```
 
 **What this means:**
+
 - We have the PUBLIC KEY (copied from auth_service)
 - We use RS256 algorithm
 - We can VERIFY but NOT SIGN tokens
@@ -546,42 +566,50 @@ SIMPLE_JWT = {
 ## 🧪 Testing
 
 ### Test 1: Public Endpoint (No Auth)
+
 ```bash
 curl http://localhost:8001/api/public/
 ```
+
 **Result:** ✅ Works (no token needed)
 
 ### Test 2: Protected Without Token
+
 ```bash
 curl http://localhost:8001/api/test-auth/
 ```
+
 **Result:** ❌ 401 Unauthorized
 
 ### Test 3: Protected With Valid Token
+
 ```bash
 curl -H "Authorization: Bearer <token>" http://localhost:8001/api/test-auth/
 ```
+
 **Result:** ✅ Returns user info
 
 ### Test 4: Protected With Invalid Token
+
 ```bash
 curl -H "Authorization: Bearer fake-token" http://localhost:8001/api/test-auth/
 ```
+
 **Result:** ❌ 401 Invalid token
 
 ---
 
 ## 🔄 Comparison: auth_service vs sample_service
 
-| Aspect | auth_service | sample_service |
-|--------|--------------|----------------|
-| **Role** | Issues tokens | Verifies tokens |
-| **Key** | PRIVATE KEY | PUBLIC KEY |
-| **Can Sign?** | ✅ Yes | ❌ No |
-| **Can Verify?** | ✅ Yes | ✅ Yes |
-| **User Database** | ✅ Has full DB | ❌ No DB needed |
-| **Creates Tokens?** | ✅ Yes | ❌ No |
-| **Verifies Tokens?** | ✅ Yes | ✅ Yes |
+| Aspect               | auth_service   | sample_service  |
+| -------------------- | -------------- | --------------- |
+| **Role**             | Issues tokens  | Verifies tokens |
+| **Key**              | PRIVATE KEY    | PUBLIC KEY      |
+| **Can Sign?**        | ✅ Yes         | ❌ No           |
+| **Can Verify?**      | ✅ Yes         | ✅ Yes          |
+| **User Database**    | ✅ Has full DB | ❌ No DB needed |
+| **Creates Tokens?**  | ✅ Yes         | ❌ No           |
+| **Verifies Tokens?** | ✅ Yes         | ✅ Yes          |
 
 ---
 

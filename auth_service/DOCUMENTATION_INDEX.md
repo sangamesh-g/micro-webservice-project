@@ -8,50 +8,50 @@ All documentation files have been organized and formatted consistently. Below is
 
 ## 🎯 Quick Start
 
-| Document | Location | Description |
-|----------|----------|-------------|
-| **API Reference** | [other mds/API_REFERENCE.md](other mds/API_REFERENCE.md) | Complete API endpoints documentation with examples |
-| **Quick Reference** | [other mds/QUICK_REFERENCE.md](other mds/QUICK_REFERENCE.md) | Quick reference card for JWT authentication |
-| **Development Notes** | [doubts.md](doubts.md) | Common development questions and Django concepts |
+| Document              | Location                                                     | Description                                        |
+| --------------------- | ------------------------------------------------------------ | -------------------------------------------------- |
+| **API Reference**     | [other mds/API_REFERENCE.md](other mds/API_REFERENCE.md)     | Complete API endpoints documentation with examples |
+| **Quick Reference**   | [other mds/QUICK_REFERENCE.md](other mds/QUICK_REFERENCE.md) | Quick reference card for JWT authentication        |
+| **Development Notes** | [doubts.md](doubts.md)                                       | Common development questions and Django concepts   |
 
 ---
 
 ## 🔐 Authentication & Security
 
-| Document | Location | Description |
-|----------|----------|-------------|
-| **JWT Setup Guide** | [auth_service/keys/JWT_SETUP_GUIDE.md](auth_service/keys/JWT_SETUP_GUIDE.md) | Complete JWT configuration and key generation guide |
-| **Custom JWT Setup** | [auth_service/keys/custom_jwt_setup.md](auth_service/keys/custom_jwt_setup.md) | Custom claims implementation details |
-| **Production JWT Setup** | [other mds/PRODUCTION_JWT_SETUP.md](other mds/PRODUCTION_JWT_SETUP.md) | Production-ready JWT configuration |
-| **Session Management** | [other mds/SESSION_MANAGEMENT.md](other mds/SESSION_MANAGEMENT.md) | Session tracking and device management |
+| Document                 | Location                                                                       | Description                                         |
+| ------------------------ | ------------------------------------------------------------------------------ | --------------------------------------------------- |
+| **JWT Setup Guide**      | [auth_service/keys/JWT_SETUP_GUIDE.md](auth_service/keys/JWT_SETUP_GUIDE.md)   | Complete JWT configuration and key generation guide |
+| **Custom JWT Setup**     | [auth_service/keys/custom_jwt_setup.md](auth_service/keys/custom_jwt_setup.md) | Custom claims implementation details                |
+| **Production JWT Setup** | [other mds/PRODUCTION_JWT_SETUP.md](other mds/PRODUCTION_JWT_SETUP.md)         | Production-ready JWT configuration                  |
+| **Session Management**   | [other mds/SESSION_MANAGEMENT.md](other mds/SESSION_MANAGEMENT.md)             | Session tracking and device management              |
 
 ---
 
 ## 🏗️ Implementation Guides
 
-| Document | Location | Description |
-|----------|----------|-------------|
-| **Implementation Summary** | [other mds/IMPLEMENTATION_SUMMARY.md](other mds/IMPLEMENTATION_SUMMARY.md) | Complete overview of implemented features |
-| **Response Guide** | [common/RESPONSE_IMPLEMENTATION_GUIDE.md](common/RESPONSE_IMPLEMENTATION_GUIDE.md) | How responses are structured across all endpoints |
-| **Exceptions Guide** | [common/EXCEPTIONS_GUIDE.md](common/EXCEPTIONS_GUIDE.md) | Custom exception handling documentation |
-| **Logging Summary** | [other mds/LOGGING_IMPLEMENTATION_SUMMARY.md](other mds/LOGGING_IMPLEMENTATION_SUMMARY.md) | Logging implementation details |
+| Document                   | Location                                                                                   | Description                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| **Implementation Summary** | [other mds/IMPLEMENTATION_SUMMARY.md](other mds/IMPLEMENTATION_SUMMARY.md)                 | Complete overview of implemented features         |
+| **Response Guide**         | [common/RESPONSE_IMPLEMENTATION_GUIDE.md](common/RESPONSE_IMPLEMENTATION_GUIDE.md)         | How responses are structured across all endpoints |
+| **Exceptions Guide**       | [common/EXCEPTIONS_GUIDE.md](common/EXCEPTIONS_GUIDE.md)                                   | Custom exception handling documentation           |
+| **Logging Summary**        | [other mds/LOGGING_IMPLEMENTATION_SUMMARY.md](other mds/LOGGING_IMPLEMENTATION_SUMMARY.md) | Logging implementation details                    |
 
 ---
 
 ## ⚙️ Configuration & Setup
 
-| Document | Location | Description |
-|----------|----------|-------------|
-| **Settings Structure** | [auth_service/settings/SETTINGS_STRUCTURE.md](auth_service/settings/SETTINGS_STRUCTURE.md) | Environment-based settings explanation |
-| **Production Readiness** | [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) | Production deployment checklist |
-| **Request Object Guide** | [other mds/REQUEST_OBJECT_GUIDE.md](other mds/REQUEST_OBJECT_GUIDE.md) | Understanding Django request objects |
+| Document                 | Location                                                                                   | Description                            |
+| ------------------------ | ------------------------------------------------------------------------------------------ | -------------------------------------- |
+| **Settings Structure**   | [auth_service/settings/SETTINGS_STRUCTURE.md](auth_service/settings/SETTINGS_STRUCTURE.md) | Environment-based settings explanation |
+| **Production Readiness** | [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md)                                         | Production deployment checklist        |
+| **Request Object Guide** | [other mds/REQUEST_OBJECT_GUIDE.md](other mds/REQUEST_OBJECT_GUIDE.md)                     | Understanding Django request objects   |
 
 ---
 
 ## 🛠️ Development Tools
 
-| Document | Location | Description |
-|----------|----------|-------------|
+| Document                | Location                                                                                                                   | Description                                |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
 | **Management Commands** | [apps/users/management/commands/MANAGEMENT_COMMANDS_GUIDE.md](apps/users/management/commands/MANAGEMENT_COMMANDS_GUIDE.md) | Creating custom Django management commands |
 
 ---
@@ -97,23 +97,27 @@ All documentation files have been organized and formatted consistently. Below is
 All documentation files follow these formatting standards:
 
 ### ✅ Consistent Structure
+
 - Clear headers with `#` and `##`
 - Horizontal rules (`---`) to separate major sections
 - Emoji for visual organization
 - Proper code blocks with language specification
 
 ### ✅ Code Examples
+
 - Always specify language in code blocks
 - Include request/response examples
 - Show both success and error cases
 
 ### ✅ Organization
+
 - Logical flow from basic to advanced
 - Table of contents for longer documents
 - Cross-references between related docs
 
 ### ✅ Formatting
-```markdown
+
+````markdown
 ## 🎯 Section Title
 
 Brief introduction to the section.
@@ -127,14 +131,17 @@ Content with examples:
 def example_function():
     return "Hello World"
 ```
+````
 
 **Key Points:**
+
 - ✅ Use checkmarks for completed items
 - ❌ Use X marks for what not to do
 - 📝 Use emojis for visual cues
 
 ---
-```
+
+````
 
 ---
 
@@ -196,6 +203,6 @@ This documentation index was last updated: **February 6, 2026**
 For the latest changes, check the git history:
 ```bash
 git log --oneline -- "**/*.md"
-```
+````
 
 ---

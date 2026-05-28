@@ -12,12 +12,12 @@
 
 ## 📦 Key Components
 
-| Component | File | Purpose |
-|-----------|------|---------|
-| Token Generator | `serializers/custom_token.py` | Creates tokens with custom claims |
-| Token Service | `services/token_service.py` | Core token lifecycle management |
-| Authentication | `common/authentication/jwt.py` | Validates tokens on every request |
-| Settings | `settings/base.py` | JWT configuration |
+| Component       | File                           | Purpose                           |
+| --------------- | ------------------------------ | --------------------------------- |
+| Token Generator | `serializers/custom_token.py`  | Creates tokens with custom claims |
+| Token Service   | `services/token_service.py`    | Core token lifecycle management   |
+| Authentication  | `common/authentication/jwt.py` | Validates tokens on every request |
+| Settings        | `settings/base.py`             | JWT configuration                 |
 
 ---
 
@@ -41,6 +41,7 @@
 ## 🔄 Token Flow
 
 ### Login/Register
+
 ```python
 tokens = TokenService.issue_tokens(user)
 # Returns: {'access': '...', 'refresh': '...'}
@@ -48,12 +49,14 @@ tokens = TokenService.issue_tokens(user)
 ```
 
 ### Use Token
+
 ```bash
 curl -H "Authorization: Bearer {access}" /api/endpoint/
 # ✅ Automatic checks: signature, expiration, blacklist, user active, claims valid
 ```
 
 ### Refresh Tokens
+
 ```python
 new_tokens = TokenService.refresh_tokens(refresh_token)
 # ✅ Old refresh token → INVALID (one-time use)
@@ -61,6 +64,7 @@ new_tokens = TokenService.refresh_tokens(refresh_token)
 ```
 
 ### Logout
+
 ```python
 TokenService.logout(refresh_token, access_token)
 # ✅ Both tokens blacklisted immediately
@@ -71,6 +75,7 @@ TokenService.logout(refresh_token, access_token)
 ## ✅ What Gets Checked Automatically
 
 Every request validates:
+
 1. ✅ Token signature (RS256)
 2. ✅ Token not expired
 3. ✅ Token JTI not blacklisted
@@ -82,21 +87,22 @@ Every request validates:
 
 ## 🛡️ Security Features
 
-| Feature | Status | Benefit |
-|---------|--------|---------|
-| Custom claims | ✅ Active | Username, email, full_name included |
-| Access token blacklist | ✅ Active | Immediate revocation on logout |
-| Refresh token blacklist | ✅ Active | Prevents future token generation |
-| Token rotation | ✅ Active | One-time use refresh tokens |
-| Claim validation | ✅ Active | Forces re-login on user changes |
-| User active check | ✅ Active | Blocks disabled accounts |
-| RS256 encryption | ✅ Active | Asymmetric key security |
+| Feature                 | Status    | Benefit                             |
+| ----------------------- | --------- | ----------------------------------- |
+| Custom claims           | ✅ Active | Username, email, full_name included |
+| Access token blacklist  | ✅ Active | Immediate revocation on logout      |
+| Refresh token blacklist | ✅ Active | Prevents future token generation    |
+| Token rotation          | ✅ Active | One-time use refresh tokens         |
+| Claim validation        | ✅ Active | Forces re-login on user changes     |
+| User active check       | ✅ Active | Blocks disabled accounts            |
+| RS256 encryption        | ✅ Active | Asymmetric key security             |
 
 ---
 
 ## 📝 Common Operations
 
 ### Get user from token
+
 ```python
 # In views with IsAuthenticated permission
 username = request.user.username
@@ -105,6 +111,7 @@ full_name = request.user.full_name
 ```
 
 ### Decode token manually
+
 ```python
 from common.authentication.jwt import decode_token
 
@@ -113,6 +120,7 @@ username = claims['username']
 ```
 
 ### Check if blacklisted
+
 ```python
 from common.authentication.jwt import is_token_blacklisted
 
@@ -121,6 +129,7 @@ if is_token_blacklisted(token_jti):
 ```
 
 ### Validate token
+
 ```python
 from apps.users.services.token_service import TokenService
 
@@ -158,38 +167,38 @@ python manage.py shell < test_jwt_auth.py
 
 ## ⚡ API Endpoints
 
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| `/api/users/register/` | POST | Register + get tokens |
-| `/api/users/login/` | POST | Login + get tokens |
-| `/api/users/refresh/` | POST | Refresh tokens |
-| `/api/users/logout/` | POST | Revoke all tokens |
-| `/api/users/test/` | GET | Test authentication |
+| Endpoint               | Method | Purpose               |
+| ---------------------- | ------ | --------------------- |
+| `/api/users/register/` | POST   | Register + get tokens |
+| `/api/users/login/`    | POST   | Login + get tokens    |
+| `/api/users/refresh/`  | POST   | Refresh tokens        |
+| `/api/users/logout/`   | POST   | Revoke all tokens     |
+| `/api/users/test/`     | GET    | Test authentication   |
 
 ---
 
 ## 🎯 Key Differences from Basic JWT
 
-| Feature | Before | Now |
-|---------|--------|-----|
-| Claims | user_id only | user_id, username, email, full_name, is_staff |
-| Blacklist | ❌ None | ✅ Both tokens |
-| Refresh reuse | Unlimited | One-time only |
-| Claim check | ❌ Never | ✅ Every request |
-| Logout | Client-side | Server-side revocation |
-| User changes | Stale tokens work | Forced re-login |
+| Feature       | Before            | Now                                           |
+| ------------- | ----------------- | --------------------------------------------- |
+| Claims        | user_id only      | user_id, username, email, full_name, is_staff |
+| Blacklist     | ❌ None           | ✅ Both tokens                                |
+| Refresh reuse | Unlimited         | One-time only                                 |
+| Claim check   | ❌ Never          | ✅ Every request                              |
+| Logout        | Client-side       | Server-side revocation                        |
+| User changes  | Stale tokens work | Forced re-login                               |
 
 ---
 
 ## 🚨 Error Messages
 
-| Message | Meaning | Action |
-|---------|---------|--------|
-| "Token has expired" | Access token > 15 min | Refresh |
-| "Token has been revoked" | Blacklisted | Login again |
-| "Refresh token already used" | Reuse attempt | Login again |
-| "Token claims are outdated" | User data changed | Login again |
-| "User account is disabled" | Inactive user | Contact admin |
+| Message                      | Meaning               | Action        |
+| ---------------------------- | --------------------- | ------------- |
+| "Token has expired"          | Access token > 15 min | Refresh       |
+| "Token has been revoked"     | Blacklisted           | Login again   |
+| "Refresh token already used" | Reuse attempt         | Login again   |
+| "Token claims are outdated"  | User data changed     | Login again   |
+| "User account is disabled"   | Inactive user         | Contact admin |
 
 ---
 
@@ -230,6 +239,7 @@ decoded = jwt.decode(token, verify=False)  # Unsafe!
 ## 🎉 You're All Set!
 
 Your JWT authentication includes:
+
 - ✅ Username field in tokens
 - ✅ Comprehensive blacklist system
 - ✅ Secure token rotation

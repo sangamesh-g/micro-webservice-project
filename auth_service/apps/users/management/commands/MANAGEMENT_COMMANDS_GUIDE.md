@@ -9,6 +9,7 @@ A management command lets you run backend logic inside Django's fully initialize
 ## 🔄 Command Execution Sequence
 
 When you run:
+
 ```bash
 python manage.py test_jwt_auth
 ```
@@ -33,6 +34,7 @@ Django executes this sequence:
 A management command is a Python class that Django can run from the terminal using `manage.py`.
 
 ### Built-in Examples:
+
 ```bash
 python manage.py migrate
 python manage.py createsuperuser
@@ -46,19 +48,20 @@ All of these are management commands. You can create your own custom commands ju
 ## 💡 Why Management Commands? (vs. Regular Scripts)
 
 You could write:
+
 ```bash
 python test.py
 ```
 
 But management commands give you:
 
-| Feature | Why it Matters |
-|---------|----------------|
+| Feature                | Why it Matters                   |
+| ---------------------- | -------------------------------- |
 | Django settings loaded | DB, models, cache, logging ready |
-| App discovery | Works across apps |
-| Environment safety | Uses same config as server |
-| Reusable | CI, cron, admin scripts |
-| Standard interface | --options, help, verbosity |
+| App discovery          | Works across apps                |
+| Environment safety     | Uses same config as server       |
+| Reusable               | CI, cron, admin scripts          |
+| Standard interface     | --options, help, verbosity       |
 
 **👉 Production teams never use raw scripts for Django logic**
 
@@ -86,6 +89,7 @@ If Django finds this → command is registered.
 Let's say your app is `users`.
 
 ### Folder Structure
+
 ```
 users/
  ├── __init__.py
@@ -118,11 +122,13 @@ class Command(BaseCommand):
 ```
 
 ### Run it:
+
 ```bash
 python manage.py test
 ```
 
 **Output:**
+
 ```
 Hello from test command
 ```
@@ -132,6 +138,7 @@ Hello from test command
 ## 🔧 Advanced Command Features
 
 ### Adding Arguments
+
 ```python
 from django.core.management.base import BaseCommand
 
@@ -149,13 +156,14 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         user_id = options['user_id']
         force = options['force']
-        
+
         self.stdout.write(f'Processing user {user_id}')
         if force:
             self.stdout.write('Forcing operation')
 ```
 
 ### Usage:
+
 ```bash
 python manage.py process_user 123 --force
 ```
@@ -165,21 +173,25 @@ python manage.py process_user 123 --force
 ## 🎨 Output Styling
 
 ### Success Messages
+
 ```python
 self.stdout.write(self.style.SUCCESS('✅ Operation completed'))
 ```
 
 ### Warning Messages
+
 ```python
 self.stdout.write(self.style.WARNING('⚠️ Warning: Check logs'))
 ```
 
 ### Error Messages
+
 ```python
 self.stdout.write(self.style.ERROR('❌ Operation failed'))
 ```
 
 ### Custom Colors
+
 ```python
 self.stdout.write(self.style.HTTP_INFO('ℹ️ Information'))
 self.stdout.write(self.style.NOTICE('📢 Notice'))
@@ -208,30 +220,31 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         dry_run = options['dry_run']
-        
+
         # Get expired sessions
         expired_sessions = UserSession.objects.filter(
             is_active=True,
             expires_at__lt=timezone.now()
         )
-        
+
         count = expired_sessions.count()
-        
+
         if dry_run:
             self.stdout.write(
                 self.style.WARNING(f'Would delete {count} sessions')
             )
             return
-        
+
         # Delete expired sessions
         expired_sessions.update(is_active=False)
-        
+
         self.stdout.write(
             self.style.SUCCESS(f'✅ Cleaned up {count} expired sessions')
         )
 ```
 
 ### Usage:
+
 ```bash
 # Dry run (preview)
 python manage.py cleanup_expired_sessions --dry-run
@@ -245,22 +258,26 @@ python manage.py cleanup_expired_sessions
 ## 🔍 Common Use Cases
 
 ### 1. Database Migrations
+
 ```bash
 python manage.py migrate
 ```
 
 ### 2. Create Test Data
+
 ```bash
 python manage.py create_test_users --count=100
 ```
 
 ### 3. Scheduled Tasks (Cron)
+
 ```bash
 # In crontab
 0 2 * * * /path/to/venv/bin/python /path/to/manage.py cleanup_sessions
 ```
 
 ### 4. CI/CD Pipeline
+
 ```bash
 python manage.py test
 python manage.py check --deploy
@@ -272,6 +289,7 @@ python manage.py collectstatic --noinput
 ## ⚠️ Best Practices
 
 ### ✅ Do:
+
 - Add helpful `help` text
 - Use `self.stdout.write()` for output
 - Add `--dry-run` for destructive operations
@@ -279,6 +297,7 @@ python manage.py collectstatic --noinput
 - Add progress indicators for long operations
 
 ### ❌ Don't:
+
 - Use `print()` (use `self.stdout.write()` instead)
 - Hardcode values (use arguments)
 - Skip error handling

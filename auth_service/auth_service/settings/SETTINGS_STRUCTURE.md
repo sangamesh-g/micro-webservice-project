@@ -15,6 +15,7 @@ settings/
 ```
 
 **Benefits:**
+
 - ✅ Clean and organized
 - ✅ Secure (no hardcoded secrets in production)
 - ✅ Production-ready
@@ -27,6 +28,7 @@ settings/
 ### `base.py` - Common Settings
 
 Contains settings shared across all environments:
+
 - Installed apps
 - Middleware
 - Authentication backends
@@ -37,6 +39,7 @@ Contains settings shared across all environments:
 ### `local.py` - Development Settings
 
 Development-specific overrides:
+
 - `DEBUG = True`
 - Simple SECRET_KEY
 - SQLite database
@@ -46,6 +49,7 @@ Development-specific overrides:
 ### `production.py` - Production Settings
 
 Production-specific overrides:
+
 - `DEBUG = False`
 - SECRET_KEY from environment variable
 - PostgreSQL/MySQL database
@@ -65,11 +69,13 @@ SECRET_KEY = 'any-dummy-random-string-for-development'
 ```
 
 **Characteristics:**
+
 - ❌ Does NOT need to be secure
 - ❌ NOT used in production
 - ✅ Only for local development
 
 **Used for:**
+
 - Sessions
 - Cookies
 - Hashing in local dev
@@ -81,12 +87,14 @@ SECRET_KEY = os.environ.get('SECRET_KEY')
 ```
 
 **Characteristics:**
+
 - ❌ **Never hardcode**
 - ✅ **Load from environment variable**
 - ✅ Must be cryptographically secure
 - ✅ Must be kept secret
 
 **Generate secure key:**
+
 ```bash
 python -c 'from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())'
 ```
@@ -103,6 +111,7 @@ python manage.py runserver
 ```
 
 Or explicitly:
+
 ```bash
 python manage.py runserver --settings=auth_service.settings.local
 ```
@@ -118,6 +127,7 @@ python manage.py runserver
 ```
 
 Or use with gunicorn:
+
 ```bash
 gunicorn auth_service.wsgi:application --env DJANGO_SETTINGS_MODULE=auth_service.settings.production
 ```
@@ -127,6 +137,7 @@ gunicorn auth_service.wsgi:application --env DJANGO_SETTINGS_MODULE=auth_service
 ## 🔒 Security Best Practices
 
 ### ✅ Do:
+
 - Keep sensitive data in environment variables
 - Use strong SECRET_KEY in production
 - Set `DEBUG = False` in production
@@ -135,6 +146,7 @@ gunicorn auth_service.wsgi:application --env DJANGO_SETTINGS_MODULE=auth_service
 - Enable security headers in production
 
 ### ❌ Don't:
+
 - Hardcode secrets in settings files
 - Commit `.env` files to git
 - Use DEBUG=True in production
@@ -170,6 +182,7 @@ JWT_PUBLIC_KEY=-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----
 ## 🐳 Docker Integration
 
 ### Dockerfile
+
 ```dockerfile
 ENV DJANGO_SETTINGS_MODULE=auth_service.settings.production
 ENV SECRET_KEY=${SECRET_KEY}
@@ -177,6 +190,7 @@ ENV DEBUG=False
 ```
 
 ### docker-compose.yml
+
 ```yaml
 services:
   web:
@@ -190,14 +204,14 @@ services:
 
 ## 📝 Summary
 
-| Aspect | Development | Production |
-|--------|-------------|------------|
-| Settings File | `local.py` | `production.py` |
-| DEBUG | `True` | `False` |
-| SECRET_KEY | Hardcoded (any string) | From environment |
-| Database | SQLite | PostgreSQL/MySQL |
-| Email | Console | SMTP |
-| CORS | Permissive | Restrictive |
-| Security Headers | Disabled | Enabled |
+| Aspect           | Development            | Production       |
+| ---------------- | ---------------------- | ---------------- |
+| Settings File    | `local.py`             | `production.py`  |
+| DEBUG            | `True`                 | `False`          |
+| SECRET_KEY       | Hardcoded (any string) | From environment |
+| Database         | SQLite                 | PostgreSQL/MySQL |
+| Email            | Console                | SMTP             |
+| CORS             | Permissive             | Restrictive      |
+| Security Headers | Disabled               | Enabled          |
 
 ---

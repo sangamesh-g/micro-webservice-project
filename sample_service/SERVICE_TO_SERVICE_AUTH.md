@@ -7,7 +7,9 @@ This system implements secure service-to-service authentication using service to
 ## How It Works
 
 ### 1. Service Tokens
+
 Each service has:
+
 - **Service Token**: A secret token that identifies the service (like an API key)
 - **Service Name**: The name identifier of the service (e.g., "sample_service", "auth_service")
 
@@ -42,6 +44,7 @@ Each service has:
 ### 3. Configuration
 
 #### sample_service/settings.py:
+
 ```python
 # This service's credentials for calling other services
 SERVICE_TOKEN = "sample-service-secret-token-2024"
@@ -54,6 +57,7 @@ ALLOWED_SERVICES = {
 ```
 
 #### auth_service/settings/base.py:
+
 ```python
 # This service's credentials for calling other services
 SERVICE_TOKEN = "auth-service-secret-token-2024"
@@ -70,18 +74,21 @@ ALLOWED_SERVICES = {
 This system supports **both** types of authentication:
 
 ### 1. Service-to-Service Authentication (NEW)
+
 - Used when one service calls another service
 - Headers: `X-Service-Token` and `X-Service-Name`
 - Validates the calling service is authorized
 - Independent of user authentication
 
 ### 2. User JWT Authentication (EXISTING)
+
 - Used when users make requests through a service
 - Header: `Authorization: Bearer <jwt-token>`
 - Validates the user's identity
 - Works as before, unchanged
 
 ### Combined Example
+
 When sample_service makes a request to auth_service on behalf of a user:
 
 ```python
@@ -89,7 +96,7 @@ headers = {
     # Service authentication (validates sample_service)
     'X-Service-Token': 'sample-service-secret-token-2024',
     'X-Service-Name': 'sample_service',
-    
+
     # User authentication (validates the user)
     'Authorization': 'Bearer eyJ0eXAiOiJKV1QiLCJhbGc...'
 }
@@ -108,9 +115,11 @@ headers = {
 They are **complementary**, not replacements!
 
 ### Service Token (NEW)
+
 **Purpose**: Authenticates which SERVICE is making the call
 
 **Headers**:
+
 ```
 X-Service-Token: sample-service-secret-token-2024
 X-Service-Name: sample_service
@@ -121,9 +130,11 @@ X-Service-Name: sample_service
 **Used for**: Service-to-service authentication at the middleware level
 
 ### User Token (EXISTING - Still Needed!)
+
 **Purpose**: Authenticates which USER the request is about
 
 **Header**:
+
 ```
 Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGc...
 ```
@@ -135,9 +146,11 @@ Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGc...
 ### When To Use Each Token
 
 #### ✅ BOTH Tokens (Service + User)
+
 **Use case**: Service makes request on behalf of a user
 
 **Example**: Sample service calls auth_service to get user profile
+
 ```python
 # sample_service calls auth_service
 headers = {
@@ -153,14 +166,17 @@ headers = {
 ```
 
 **Methods that need BOTH**:
+
 - `get_user_profile(access_token)` - needs to know WHICH user
 - `get_user_sessions(access_token)` - needs to know WHICH user
 - Any user-specific data fetch
 
 #### ✅ Service Token ONLY
+
 **Use case**: Pure service-to-service communication (no specific user)
 
 **Example**: Health check, batch processing, service status
+
 ```python
 headers = {
     'X-Service-Token': 'sample-service-token',  # ← Proves I'm sample_service
@@ -170,6 +186,7 @@ headers = {
 ```
 
 **Methods that need ONLY service token**:
+
 - Health checks
 - Service statistics
 - Batch operations
@@ -182,17 +199,18 @@ The code in `services/clients.py` is correct:
 ```python
 def _make_request(self, method, endpoint, token=None, data=None, params=None):
     headers = {}
-    
+
     # Always add service authentication
     headers['X-Service-Token'] = settings.SERVICE_TOKEN
     headers['X-Service-Name'] = settings.SERVICE_NAME
-    
+
     # Optionally add user token (if provided)
     if token:
         headers['Authorization'] = f'Bearer {token}'
 ```
 
 **Why this is correct**:
+
 - Service headers are ALWAYS added (for service auth)
 - User token is OPTIONAL (only for user-specific requests)
 - They work together, not as replacements
@@ -225,18 +243,19 @@ User Browser → sample_service → auth_service
 ```
 
 **Why we need BOTH tokens**:
+
 - **Service token**: Without this, auth_service would reject the request (403 Forbidden - "You're not an allowed service")
 - **User token**: Without this, auth_service wouldn't know WHICH user's profile to return
 
 ### Summary Table
 
-| Scenario | Service Token | User Token | Example |
-|----------|---------------|------------|---------|
-| User profile fetch | ✅ Required | ✅ Required | `get_user_profile(token)` |
-| User sessions | ✅ Required | ✅ Required | `get_user_sessions(token)` |
-| Health check | ✅ Required | ❌ Not needed | `health_check()` |
-| Service stats | ✅ Required | ❌ Not needed | `get_statistics()` |
-| Batch job | ✅ Required | ❌ Not needed | `process_batch()` |
+| Scenario           | Service Token | User Token    | Example                    |
+| ------------------ | ------------- | ------------- | -------------------------- |
+| User profile fetch | ✅ Required   | ✅ Required   | `get_user_profile(token)`  |
+| User sessions      | ✅ Required   | ✅ Required   | `get_user_sessions(token)` |
+| Health check       | ✅ Required   | ❌ Not needed | `health_check()`           |
+| Service stats      | ✅ Required   | ❌ Not needed | `get_statistics()`         |
+| Batch job          | ✅ Required   | ❌ Not needed | `process_batch()`          |
 
 **Bottom line**: DON'T remove user token handling - it's still needed!
 
@@ -274,11 +293,13 @@ These requests would only have service headers, no user JWT.
 ## Security Features
 
 ### 1. Token Validation
+
 - Service token must match exactly
 - Service name must be in ALLOWED_SERVICES
 - Both headers required if either is present
 
 ### 2. Error Responses
+
 ```json
 // Missing service name
 {
@@ -300,6 +321,7 @@ These requests would only have service headers, no user JWT.
 ```
 
 ### 3. Environment Variables (Production)
+
 Never hardcode tokens in production. Use environment variables:
 
 ```bash
@@ -372,11 +394,13 @@ class MyView(APIView):
 **Endpoint**: `POST http://localhost:8000/api/auth/login/`
 
 **Headers**:
+
 ```
 Content-Type: application/json
 ```
 
 **Body** (raw JSON):
+
 ```json
 {
   "identifier": "sangam@gmail.com",
@@ -385,6 +409,7 @@ Content-Type: application/json
 ```
 
 **Expected Response**:
+
 ```json
 {
   "message": "Login successful",
@@ -413,14 +438,17 @@ Content-Type: application/json
 **Endpoint**: `GET http://localhost:8001/api/services/user-profile/`
 
 **Headers**:
+
 ```
 Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
-*(Use the access_token from Step 1)*
+
+_(Use the access_token from Step 1)_
 
 **Body**: None (GET request)
 
 **What Happens**:
+
 1. Client sends request to sample_service with user JWT
 2. sample_service validates JWT locally ✓
 3. sample_service calls auth_service with:
@@ -431,6 +459,7 @@ Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...
 5. auth_service view validates user JWT and returns profile for that user
 
 **Expected Response**:
+
 ```json
 {
   "source": "auth_service",
@@ -451,6 +480,7 @@ Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
 
 **Console Output** (watch both terminals):
+
 ```
 [SAMPLE_SERVICE] Making request to AUTH_SERVICE
 URL: http://127.0.0.1:8000/api/auth/profile/
@@ -479,6 +509,7 @@ Status: 200
 **Endpoint**: `GET http://localhost:8001/api/health/`
 
 **Headers**:
+
 ```
 X-Service-Token: auth-service-secret-token-2024
 X-Service-Name: auth_service
@@ -487,6 +518,7 @@ X-Service-Name: auth_service
 **Body**: None
 
 **Expected Response**:
+
 ```json
 {
   "status": "healthy",
@@ -498,6 +530,7 @@ X-Service-Name: auth_service
 ```
 
 **Console Output**:
+
 ```
 [SAMPLE_SERVICE] Incoming Request to /api/health/
 Method: GET
@@ -516,6 +549,7 @@ Service Name: auth_service
 **Body**: None
 
 **Expected Response**:
+
 ```json
 {
   "message": "This is a public endpoint",
@@ -531,6 +565,7 @@ Service Name: auth_service
 **Endpoint**: `GET http://localhost:8001/api/test-auth/`
 
 **Headers**:
+
 ```
 Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
@@ -538,6 +573,7 @@ Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...
 **Body**: None
 
 **Expected Response**:
+
 ```json
 {
   "message": "JWT verification successful!",
@@ -567,12 +603,14 @@ Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9...
 **Endpoint**: `GET http://localhost:8001/api/health/`
 
 **Headers**:
+
 ```
 X-Service-Token: wrong-token-123
 X-Service-Name: auth_service
 ```
 
 **Expected Response** (403 Forbidden):
+
 ```json
 {
   "error": "Service authentication failed",
@@ -588,12 +626,14 @@ X-Service-Name: auth_service
 **Endpoint**: `GET http://localhost:8001/api/health/`
 
 **Headers**:
+
 ```
 X-Service-Token: some-token
 X-Service-Name: unknown_service
 ```
 
 **Expected Response** (403 Forbidden):
+
 ```json
 {
   "error": "Service authentication failed",
@@ -608,12 +648,15 @@ X-Service-Name: unknown_service
 **Endpoint**: `GET http://localhost:8001/api/health/`
 
 **Headers**:
+
 ```
 X-Service-Token: auth-service-secret-token-2024
 ```
-*(Only token, no service name)*
+
+_(Only token, no service name)_
 
 **Expected Response** (403 Forbidden):
+
 ```json
 {
   "error": "Service authentication failed",
@@ -628,11 +671,13 @@ X-Service-Token: auth-service-secret-token-2024
 **Endpoint**: `GET http://localhost:8001/api/test-auth/`
 
 **Headers**:
+
 ```
 Authorization: Bearer expired_token_here
 ```
 
 **Expected Response** (401 Unauthorized):
+
 ```json
 {
   "detail": "Token has expired"
@@ -644,6 +689,7 @@ Authorization: Bearer expired_token_here
 ### cURL Examples
 
 #### Get JWT Token:
+
 ```bash
 curl -X POST http://localhost:8000/api/auth/login/ \
   -H "Content-Type: application/json" \
@@ -654,12 +700,14 @@ curl -X POST http://localhost:8000/api/auth/login/ \
 ```
 
 #### Service-to-Service with User Context:
+
 ```bash
 curl -X GET http://localhost:8001/api/services/user-profile/ \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN_HERE"
 ```
 
 #### Direct Service Call:
+
 ```bash
 curl -X GET http://localhost:8001/api/health/ \
   -H "X-Service-Token: auth-service-secret-token-2024" \
@@ -667,6 +715,7 @@ curl -X GET http://localhost:8001/api/health/ \
 ```
 
 #### Public Endpoint:
+
 ```bash
 curl -X GET http://localhost:8001/api/public/
 ```
@@ -679,14 +728,14 @@ curl -X GET http://localhost:8001/api/public/
 
 Create a Postman environment with these variables:
 
-| Variable | Value |
-|----------|-------|
-| `auth_service_url` | `http://localhost:8000` |
-| `sample_service_url` | `http://localhost:8001` |
-| `access_token` | *(will be set after login)* |
-| `refresh_token` | *(will be set after login)* |
+| Variable               | Value                              |
+| ---------------------- | ---------------------------------- |
+| `auth_service_url`     | `http://localhost:8000`            |
+| `sample_service_url`   | `http://localhost:8001`            |
+| `access_token`         | _(will be set after login)_        |
+| `refresh_token`        | _(will be set after login)_        |
 | `sample_service_token` | `sample-service-secret-token-2024` |
-| `auth_service_token` | `auth-service-secret-token-2024` |
+| `auth_service_token`   | `auth-service-secret-token-2024`   |
 
 #### 2. Login Request (Save Token)
 
@@ -695,6 +744,7 @@ Create a Postman environment with these variables:
 **Headers**: `Content-Type: application/json`
 
 **Body**:
+
 ```json
 {
   "identifier": "sangam@gmail.com",
@@ -703,6 +753,7 @@ Create a Postman environment with these variables:
 ```
 
 **Tests** (to auto-save token):
+
 ```javascript
 // Save tokens to environment
 const response = pm.response.json();
@@ -716,6 +767,7 @@ console.log("Access Token:", response.access_token);
 #### 3. Use Token in Subsequent Requests
 
 **Headers**:
+
 ```
 Authorization: Bearer {{access_token}}
 ```
@@ -723,34 +775,38 @@ Authorization: Bearer {{access_token}}
 #### 4. Pre-request Script (Auto Re-login if Expired)
 
 Add to collection or individual requests:
+
 ```javascript
 // Check if token exists
 const token = pm.environment.get("access_token");
 
 if (!token) {
-    console.log("No token found, logging in...");
-    
-    pm.sendRequest({
-        url: pm.environment.get("auth_service_url") + "/api/auth/login/",
-        method: 'POST',
-        header: {'Content-Type': 'application/json'},
-        body: {
-            mode: 'raw',
-            raw: JSON.stringify({
-                identifier: "sangam@gmail.com",
-                password: "Sangam@2004"
-            })
-        }
-    }, function (err, res) {
-        if (err) {
-            console.log("Login failed:", err);
-        } else {
-            const data = res.json();
-            pm.environment.set("access_token", data.access_token);
-            pm.environment.set("refresh_token", data.refresh_token);
-            console.log("Auto-login successful!");
-        }
-    });
+  console.log("No token found, logging in...");
+
+  pm.sendRequest(
+    {
+      url: pm.environment.get("auth_service_url") + "/api/auth/login/",
+      method: "POST",
+      header: { "Content-Type": "application/json" },
+      body: {
+        mode: "raw",
+        raw: JSON.stringify({
+          identifier: "sangam@gmail.com",
+          password: "Sangam@2004",
+        }),
+      },
+    },
+    function (err, res) {
+      if (err) {
+        console.log("Login failed:", err);
+      } else {
+        const data = res.json();
+        pm.environment.set("access_token", data.access_token);
+        pm.environment.set("refresh_token", data.refresh_token);
+        console.log("Auto-login successful!");
+      }
+    },
+  );
 }
 ```
 
@@ -758,12 +814,12 @@ if (!token) {
 
 ### Quick Reference: Headers Cheat Sheet
 
-| Scenario | Headers Needed | Example |
-|----------|---------------|---------|
-| **User Request** | `Authorization: Bearer <token>` | Client → sample_service (test-auth) |
-| **Service-to-Service (with user)** | `Authorization: Bearer <token>` | Client → sample_service → auth_service (profile) |
-| **Service-to-Service (no user)** | `X-Service-Token: <token>`<br>`X-Service-Name: <name>` | sample_service ↔ auth_service (health) |
-| **Public Endpoint** | None | Anyone → sample_service (public) |
+| Scenario                           | Headers Needed                                         | Example                                          |
+| ---------------------------------- | ------------------------------------------------------ | ------------------------------------------------ |
+| **User Request**                   | `Authorization: Bearer <token>`                        | Client → sample_service (test-auth)              |
+| **Service-to-Service (with user)** | `Authorization: Bearer <token>`                        | Client → sample_service → auth_service (profile) |
+| **Service-to-Service (no user)**   | `X-Service-Token: <token>`<br>`X-Service-Name: <name>` | sample_service ↔ auth_service (health)           |
+| **Public Endpoint**                | None                                                   | Anyone → sample_service (public)                 |
 
 **Note**: The `AuthServiceClient` in sample_service automatically adds service headers (`X-Service-Token`, `X-Service-Name`) when making requests to auth_service. You only need to provide the user JWT token.
 
@@ -774,12 +830,14 @@ if (!token) {
 Check which services are configured:
 
 **Sample Service Allowed Services**:
+
 ```bash
 # In sample_service directory
 python -c "from sample_service.settings import ALLOWED_SERVICES; print('Allowed Services:', ALLOWED_SERVICES)"
 ```
 
 **Auth Service Allowed Services**:
+
 ```bash
 # In auth_service directory
 python -c "from auth_service.settings.local import ALLOWED_SERVICES; print('Allowed Services:', ALLOWED_SERVICES)"
@@ -790,12 +848,14 @@ python -c "from auth_service.settings.local import ALLOWED_SERVICES; print('Allo
 ## Architecture Decisions
 
 ### Why Separate from JWT?
+
 1. **Different Purposes**: JWT authenticates USERS, service tokens authenticate SERVICES
 2. **Different Lifespans**: User tokens expire quickly (15min), service tokens are long-lived
 3. **Different Validation**: User tokens validated against auth_service, service tokens validated locally
 4. **Flexibility**: Can have service calls without user context (scheduled jobs, health checks, etc.)
 
 ### Why Not Use JWT for Services?
+
 1. Services don't "log in" - they're always trusted
 2. No need for token refresh/rotation complexity
 3. Simpler validation (string comparison vs crypto verification)
@@ -804,12 +864,15 @@ python -c "from auth_service.settings.local import ALLOWED_SERVICES; print('Allo
 ## Production Considerations
 
 ### 1. Token Rotation
+
 Implement a strategy to rotate service tokens:
+
 - Store tokens in secure secret management (AWS Secrets Manager, HashiCorp Vault)
 - Support multiple valid tokens during rotation period
 - Coordinate updates across services
 
 ### 2. Token Generation
+
 Use cryptographically secure random tokens:
 
 ```python
@@ -821,13 +884,17 @@ print(token)  # Use this as your SERVICE_TOKEN
 ```
 
 ### 3. Monitoring
+
 Log service authentication attempts:
+
 - Track which services call each other
 - Alert on unknown service attempts
 - Monitor for token misuse
 
 ### 4. Network Security
+
 Service tokens are a second layer of defense:
+
 - Primary: Network isolation (VPC, private networks)
 - Secondary: Service token authentication
 - Tertiary: mTLS for encrypted communication
@@ -837,6 +904,7 @@ Service tokens are a second layer of defense:
 ### Service Calls Failing with 403
 
 1. **Check both headers are sent**:
+
    ```python
    # Both required
    X-Service-Token: sample-service-secret-token-2024
@@ -844,6 +912,7 @@ Service tokens are a second layer of defense:
    ```
 
 2. **Verify service is allowed**:
+
    ```python
    # In receiving service's settings
    ALLOWED_SERVICES = {
@@ -852,10 +921,11 @@ Service tokens are a second layer of defense:
    ```
 
 3. **Check token matches exactly**:
+
    ```python
    # Calling service's token
    SERVICE_TOKEN = "sample-service-secret-token-2024"
-   
+
    # Must match receiving service's ALLOWED_SERVICES entry
    ALLOWED_SERVICES = {
        'sample_service': 'sample-service-secret-token-2024',  # Same token!
@@ -865,6 +935,7 @@ Service tokens are a second layer of defense:
 ### CORS Errors
 
 Ensure service headers are allowed:
+
 ```python
 CORS_ALLOW_HEADERS = [
     # ... other headers
@@ -876,10 +947,12 @@ CORS_ALLOW_HEADERS = [
 ## Files Modified/Created
 
 ### New Files:
+
 - `sample_service/common/middleware/service_auth.py` - Service authentication middleware
 - `auth_service/common/middleware/service_auth.py` - Service authentication middleware
 
 ### Modified Files:
+
 - `sample_service/sample_service/settings.py` - Added service token configuration
 - `auth_service/auth_service/settings/base.py` - Added service token configuration
 - `sample_service/services/clients.py` - Updated to include service headers

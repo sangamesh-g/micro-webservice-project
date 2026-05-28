@@ -2,15 +2,19 @@
 
 ## ✅ What Was Implemented
 
-### 1. **Custom JWT Claims** 
+### 1. **Custom JWT Claims**
+
 Added username field (and other custom claims) to JWT tokens:
+
 - `username` - User's username (NEW)
 - `email` - User's email
-- `full_name` - User's full name  
+- `full_name` - User's full name
 - `is_staff` - Staff status flag
 
 ### 2. **Production-Ready Token Service**
+
 Enhanced `TokenService` with:
+
 - ✅ User active status validation
 - ✅ Fresh claims from database on refresh
 - ✅ Comprehensive error handling
@@ -19,13 +23,16 @@ Enhanced `TokenService` with:
 - ✅ Manual blacklist capability
 
 ### 3. **Blacklist System for Both Token Types**
+
 - ✅ Access tokens checked on every request
 - ✅ Refresh tokens checked during refresh operation
 - ✅ Immediate revocation on logout
 - ✅ Database-backed persistent blacklist
 
 ### 4. **Custom Authentication Class**
+
 `CustomJWTAuthentication` automatically validates:
+
 - ✅ Token signature (RS256)
 - ✅ Token expiration
 - ✅ Token not blacklisted (NEW)
@@ -34,6 +41,7 @@ Enhanced `TokenService` with:
 - ✅ Email matches current user data (NEW)
 
 ### 5. **Token Rotation Security**
+
 - ✅ One-time use refresh tokens
 - ✅ Rotation tracking in database
 - ✅ Replay attack detection
@@ -44,6 +52,7 @@ Enhanced `TokenService` with:
 ## 📁 Files Created/Modified
 
 ### Created Files:
+
 1. **`apps/users/serializers/custom_token.py`**
    - `CustomTokenObtainPairSerializer` - Adds custom claims
    - `get_tokens_for_user()` - Token generation helper
@@ -71,6 +80,7 @@ Enhanced `TokenService` with:
    - Validates production readiness
 
 ### Modified Files:
+
 1. **`apps/users/services/token_service.py`**
    - Enhanced `issue_tokens()` with active user check
    - Improved `refresh_tokens()` with comprehensive validation
@@ -90,6 +100,7 @@ Enhanced `TokenService` with:
 ## 🔄 How It Works
 
 ### Token Issuance (Login/Register)
+
 ```python
 # 1. User logs in
 user = authenticate(email, password)
@@ -102,6 +113,7 @@ tokens = TokenService.issue_tokens(user)
 ```
 
 ### Token Validation (Every Request)
+
 ```python
 # 1. Extract token from Authorization header
 # 2. Verify signature (RS256)
@@ -112,6 +124,7 @@ tokens = TokenService.issue_tokens(user)
 ```
 
 ### Token Refresh
+
 ```python
 # 1. Validate refresh token
 # 2. Check if blacklisted
@@ -123,6 +136,7 @@ tokens = TokenService.issue_tokens(user)
 ```
 
 ### Logout
+
 ```python
 # 1. Extract both access and refresh tokens
 # 2. Blacklist refresh token JTI
@@ -136,6 +150,7 @@ tokens = TokenService.issue_tokens(user)
 ## 🛡️ Security Enhancements
 
 ### Before (Basic JWT)
+
 ```
 ❌ Only user_id in token
 ❌ No blacklist checking
@@ -146,6 +161,7 @@ tokens = TokenService.issue_tokens(user)
 ```
 
 ### After (Production-Ready)
+
 ```
 ✅ Custom claims (username, email, full_name)
 ✅ Blacklist check on every request
@@ -160,12 +176,14 @@ tokens = TokenService.issue_tokens(user)
 ## 🧪 Testing
 
 Run the test suite:
+
 ```bash
 cd auth_service
 python manage.py shell < test_jwt_auth.py
 ```
 
 Expected output:
+
 ```
 ✅ ALL TESTS PASSED - JWT AUTHENTICATION IS PRODUCTION READY!
 
@@ -184,7 +202,9 @@ Expected output:
 ## 🎯 Key Features
 
 ### 1. Custom Claims
+
 Every token now includes:
+
 ```json
 {
   "user_id": "uuid",
@@ -199,6 +219,7 @@ Every token now includes:
 ```
 
 ### 2. Blacklist Checking
+
 ```python
 # Automatic on every request
 if BlacklistedToken.objects.filter(jti=token_jti).exists():
@@ -206,6 +227,7 @@ if BlacklistedToken.objects.filter(jti=token_jti).exists():
 ```
 
 ### 3. Token Rotation
+
 ```python
 # One-time use enforcement
 if not RefreshTokenRecord.objects.filter(jti=jti, is_active=True).exists():
@@ -213,6 +235,7 @@ if not RefreshTokenRecord.objects.filter(jti=jti, is_active=True).exists():
 ```
 
 ### 4. Claim Validation
+
 ```python
 # Ensures current data
 if user.username != validated_token['username']:
@@ -220,6 +243,7 @@ if user.username != validated_token['username']:
 ```
 
 ### 5. Dual Token Logout
+
 ```python
 # Blacklists both tokens
 TokenService.logout(refresh_token, access_token)
@@ -286,6 +310,7 @@ TokenService.logout(refresh_token, access_token)
 ## 📝 Usage Examples
 
 ### Login
+
 ```python
 from apps.users.services.token_service import TokenService
 
@@ -294,6 +319,7 @@ tokens = TokenService.issue_tokens(user)
 ```
 
 ### Decode Token
+
 ```python
 from common.authentication.jwt import decode_token
 
@@ -302,6 +328,7 @@ claims = decode_token(access_token)
 ```
 
 ### Check Blacklist
+
 ```python
 from common.authentication.jwt import is_token_blacklisted
 
@@ -310,6 +337,7 @@ if is_token_blacklisted(token_jti):
 ```
 
 ### Validate Token
+
 ```python
 from apps.users.services.token_service import TokenService
 
@@ -321,6 +349,7 @@ claims = TokenService.validate_token(access_token, 'access')
 ## 🎓 Next Steps
 
 ### Recommended Enhancements:
+
 1. **Redis Integration** - Move blacklist to Redis for better performance
 2. **Token Versioning** - Add version claim for forced mass invalidation
 3. **Refresh Token Families** - Track token lineage for better security
@@ -329,6 +358,7 @@ claims = TokenService.validate_token(access_token, 'access')
 6. **Admin Dashboard** - View/revoke tokens via admin panel
 
 ### Optional Features:
+
 - Device tracking (remember this device)
 - Geolocation validation
 - Two-factor authentication integration
@@ -340,11 +370,13 @@ claims = TokenService.validate_token(access_token, 'access')
 ## 📞 Support
 
 ### Documentation Files:
+
 - `PRODUCTION_JWT_SETUP.md` - Complete system documentation
 - `API_REFERENCE.md` - API endpoints and examples
 - `test_jwt_auth.py` - Test suite
 
 ### Key Code Files:
+
 - `apps/users/services/token_service.py` - Core token logic
 - `common/authentication/jwt.py` - Authentication and validation
 - `apps/users/serializers/custom_token.py` - Token generation
@@ -369,6 +401,7 @@ Your JWT authentication system is now **fully production-ready** with:
 6. ✅ **Complete documentation** and tests
 
 The system properly handles:
+
 - Token issuance with custom claims
 - Token validation with blacklist checking
 - Token refresh with rotation

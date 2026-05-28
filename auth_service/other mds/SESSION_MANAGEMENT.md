@@ -36,6 +36,7 @@ In short: Django session middleware = temporary data storage. Our session tracki
 ## API Endpoints
 
 ### 1. Login with Device Tracking
+
 **POST** `/api/auth/login/`
 
 ```json
@@ -55,6 +56,7 @@ In short: Django session middleware = temporary data storage. Our session tracki
 ```
 
 **Response:**
+
 ```json
 {
   "message": "Login successful",
@@ -74,6 +76,7 @@ In short: Django session middleware = temporary data storage. Our session tracki
 ```
 
 ### 2. Register with Device Tracking
+
 **POST** `/api/auth/register/`
 
 ```json
@@ -96,14 +99,17 @@ In short: Django session middleware = temporary data storage. Our session tracki
 ```
 
 ### 3. List All Sessions
+
 **GET** `/api/auth/sessions/`
 
 **Headers:**
+
 ```
 Authorization: Bearer <access_token>
 ```
 
 **Response:**
+
 ```json
 {
   "message": "Sessions retrieved successfully",
@@ -134,14 +140,17 @@ Authorization: Bearer <access_token>
 ```
 
 ### 4. Get Session Details
+
 **GET** `/api/auth/sessions/<session_id>/`
 
 **Headers:**
+
 ```
 Authorization: Bearer <access_token>
 ```
 
 **Response:**
+
 ```json
 {
   "message": "Session details retrieved successfully",
@@ -166,14 +175,17 @@ Authorization: Bearer <access_token>
 ```
 
 ### 5. Revoke a Session
+
 **DELETE** `/api/auth/sessions/<session_id>/revoke/`
 
 **Headers:**
+
 ```
 Authorization: Bearer <access_token>
 ```
 
 **Response:**
+
 ```json
 {
   "message": "Session revoked successfully"
@@ -183,14 +195,17 @@ Authorization: Bearer <access_token>
 **Note:** You cannot revoke the current session. Use the logout endpoint instead.
 
 ### 6. Revoke All Other Sessions
+
 **POST** `/api/auth/sessions/revoke-all/`
 
 **Headers:**
+
 ```
 Authorization: Bearer <access_token>
 ```
 
 **Response:**
+
 ```json
 {
   "message": "Successfully revoked 3 session(s)",
@@ -207,80 +222,84 @@ This is useful for security purposes when you want to log out all other devices.
 ### Frontend Implementation Examples
 
 #### Web (JavaScript)
+
 ```javascript
 // Generate a fingerprint using browser characteristics
 async function generateDeviceId() {
-  const canvas = document.createElement('canvas');
-  const gl = canvas.getContext('webgl');
-  
+  const canvas = document.createElement("canvas");
+  const gl = canvas.getContext("webgl");
+
   const fingerprint = {
     userAgent: navigator.userAgent,
     language: navigator.language,
     platform: navigator.platform,
     screenResolution: `${screen.width}x${screen.height}`,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    webgl: gl ? gl.getParameter(gl.RENDERER) : 'none'
+    webgl: gl ? gl.getParameter(gl.RENDERER) : "none",
   };
-  
+
   // Hash the fingerprint
   const encoder = new TextEncoder();
   const data = encoder.encode(JSON.stringify(fingerprint));
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-  
+  const hashHex = hashArray
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+
   return hashHex;
 }
 
 // Usage in login
 async function login(email, password) {
   const deviceId = await generateDeviceId();
-  
-  const response = await fetch('/api/auth/login/', {
-    method: 'POST',
+
+  const response = await fetch("/api/auth/login/", {
+    method: "POST",
     headers: {
-      'Content-Type': 'application/json'
+      "Content-Type": "application/json",
     },
     body: JSON.stringify({
       identifier: email,
       password: password,
       device_info: {
         device_id: deviceId,
-        device_name: navigator.userAgentData?.platform || 'Web Browser',
-        device_type: /mobile/i.test(navigator.userAgent) ? 'mobile' : 'desktop',
-        os_name: navigator.userAgentData?.platform || 'Unknown',
+        device_name: navigator.userAgentData?.platform || "Web Browser",
+        device_type: /mobile/i.test(navigator.userAgent) ? "mobile" : "desktop",
+        os_name: navigator.userAgentData?.platform || "Unknown",
         browser_name: getBrowserName(),
-        browser_version: getBrowserVersion()
-      }
-    })
+        browser_version: getBrowserVersion(),
+      },
+    }),
   });
-  
+
   return response.json();
 }
 ```
 
 #### Mobile (React Native / Expo)
+
 ```javascript
-import * as Application from 'expo-application';
-import * as Device from 'expo-device';
-import { Platform } from 'react-native';
+import * as Application from "expo-application";
+import * as Device from "expo-device";
+import { Platform } from "react-native";
 
 async function generateDeviceId() {
-  if (Platform.OS === 'ios') {
+  if (Platform.OS === "ios") {
     return await Application.getIosIdForVendorAsync();
-  } else if (Platform.OS === 'android') {
+  } else if (Platform.OS === "android") {
     return Application.androidId;
   }
-  return 'unknown-device';
+  return "unknown-device";
 }
 
 async function login(email, password) {
   const deviceId = await generateDeviceId();
-  
-  const response = await fetch('/api/auth/login/', {
-    method: 'POST',
+
+  const response = await fetch("/api/auth/login/", {
+    method: "POST",
     headers: {
-      'Content-Type': 'application/json'
+      "Content-Type": "application/json",
     },
     body: JSON.stringify({
       identifier: email,
@@ -288,15 +307,15 @@ async function login(email, password) {
       device_info: {
         device_id: deviceId,
         device_name: Device.deviceName || `${Device.brand} ${Device.modelName}`,
-        device_type: Device.deviceType === 1 ? 'mobile' : 'tablet',
+        device_type: Device.deviceType === 1 ? "mobile" : "tablet",
         os_name: Platform.OS,
         os_version: Platform.Version.toString(),
-        browser_name: 'App',
-        browser_version: Application.nativeApplicationVersion
-      }
-    })
+        browser_name: "App",
+        browser_version: Application.nativeApplicationVersion,
+      },
+    }),
   });
-  
+
   return response.json();
 }
 ```
@@ -304,15 +323,19 @@ async function login(email, password) {
 ## Security Features
 
 ### 1. Device ID Hashing
+
 Device IDs are hashed using SHA-256 before storage to prevent exposure of raw device identifiers.
 
 ### 2. Session Expiration
+
 Sessions automatically expire based on the refresh token lifetime configured in your settings.
 
 ### 3. IP Tracking
+
 Each session tracks the IP address used during login for security auditing.
 
 ### 4. Blacklist Integration
+
 When a session is revoked, the associated refresh token is automatically blacklisted.
 
 ## Admin Interface

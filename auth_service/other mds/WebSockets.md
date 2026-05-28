@@ -1,6 +1,7 @@
 # 🔌 WebSockets Complete Guide for MediQwik
 
 ## 📚 Table of Contents
+
 1. [What are WebSockets?](#what-are-websockets)
 2. [Why Use WebSockets?](#why-use-websockets)
 3. [How WebSockets Work](#how-websockets-work)
@@ -14,9 +15,11 @@
 ## 1️⃣ What are WebSockets?
 
 ### Simple Analogy 🎯
+
 Think of communication like this:
 
 **Traditional HTTP (Request-Response):**
+
 - Like sending letters via post office
 - You: "Hey server, give me data" ✉️
 - Server: "Here's your data" ✉️
@@ -27,14 +30,16 @@ Think of communication like this:
 - **Problem:** You have to keep asking! 😫
 
 **WebSockets (Persistent Connection):**
+
 - Like having a phone call 📞
-- You: "Hello server!" 
+- You: "Hello server!"
 - Server: "Hello! I'm connected"
 - Server: "Hey! Something changed!" (sends automatically)
 - Server: "Update! New data available!" (sends automatically)
 - **Benefit:** Server can push data whenever needed! 🎉
 
 ### Technical Definition
+
 WebSockets are a **bidirectional, full-duplex communication protocol** that provides a persistent connection between client (browser) and server.
 
 - **Bidirectional**: Both client and server can send messages
@@ -46,25 +51,27 @@ WebSockets are a **bidirectional, full-duplex communication protocol** that prov
 ## 2️⃣ Why Use WebSockets?
 
 ### Perfect For Real-Time Features:
+
 ✅ **Live Updates** - No page refresh needed  
 ✅ **Instant Notifications** - Server pushes data immediately  
 ✅ **Live Tracking** - Like GPS location updates  
 ✅ **Chat Applications** - Real-time messaging  
 ✅ **Live Dashboards** - Updating metrics in real-time  
-✅ **Collaborative Editing** - Multiple users editing simultaneously  
+✅ **Collaborative Editing** - Multiple users editing simultaneously
 
 ### Traditional HTTP vs WebSockets:
 
-| Feature | HTTP | WebSockets |
-|---------|------|------------|
-| Connection | New for each request | Persistent |
-| Direction | Client → Server only | Both ways |
-| Overhead | High (headers every time) | Low (once connected) |
-| Latency | Higher | Lower |
-| Real-time | ❌ Needs polling | ✅ Native |
-| Server Push | ❌ Not possible | ✅ Yes |
+| Feature     | HTTP                      | WebSockets           |
+| ----------- | ------------------------- | -------------------- |
+| Connection  | New for each request      | Persistent           |
+| Direction   | Client → Server only      | Both ways            |
+| Overhead    | High (headers every time) | Low (once connected) |
+| Latency     | Higher                    | Lower                |
+| Real-time   | ❌ Needs polling          | ✅ Native            |
+| Server Push | ❌ Not possible           | ✅ Yes               |
 
 ### In Your Healthcare App:
+
 - 🚑 **Ambulance Tracking**: Real-time GPS updates
 - 🏥 **Hospital Dashboard**: Live bed availability
 - 🚨 **Emergency Requests**: Instant notifications
@@ -81,15 +88,15 @@ WebSockets are a **bidirectional, full-duplex communication protocol** that prov
    GET /ws/hospital/1/ HTTP/1.1
    Upgrade: websocket
    Connection: Upgrade
-   
+
 2. SERVER: Sure! Let's upgrade this connection
    HTTP/1.1 101 Switching Protocols
    Upgrade: websocket
    Connection: Upgrade
-   
-3. 🎉 CONNECTION ESTABLISHED! 
+
+3. 🎉 CONNECTION ESTABLISHED!
    (Now both can send messages freely)
-   
+
 4. CLIENT → SERVER: Message
    SERVER → CLIENT: Message
    (continues until closed)
@@ -126,6 +133,7 @@ WebSockets are a **bidirectional, full-duplex communication protocol** that prov
 ### Your Stack 🛠️
 
 **Django Channels** - Extends Django to handle WebSockets
+
 ```
 Django (HTTP) + Channels (WebSocket) = Full Real-Time App
 ```
@@ -192,6 +200,7 @@ application = ProtocolTypeRouter({
 ```
 
 **What this does:**
+
 - Routes HTTP requests → Django
 - Routes WebSocket requests → Channels
 - Wraps WebSocket with authentication (so you know which user is connected)
@@ -210,6 +219,7 @@ websocket_urlpatterns = [
 ```
 
 **What this does:**
+
 - Maps WebSocket URLs to consumers
 - Like URL patterns in Django, but for WebSockets
 - Extracts parameters from URL (hospital_id, tracking_link, etc.)
@@ -224,30 +234,30 @@ A **Consumer** is like a Django view, but for WebSockets.
 
 ```python
 class HospitalConsumer(AsyncWebsocketConsumer):
-    
+
     async def connect(self):
         """Called when client connects"""
         # 1. Extract URL parameters
         self.hospital_id = self.scope['url_route']['kwargs']['hospital_id']
-        
+
         # 2. Create a unique group name
         self.room_group_name = f'hospital_{self.hospital_id}'
-        
+
         # 3. Join the group (for broadcasting)
         await self.channel_layer.group_add(
             self.room_group_name,
             self.channel_name
         )
-        
+
         # 4. Accept the connection
         await self.accept()
-        
+
         # 5. Send initial data
         await self.send(text_data=json.dumps({
             'type': 'connection_established',
             'data': {'message': 'Welcome!'}
         }))
-    
+
     async def disconnect(self, close_code):
         """Called when client disconnects"""
         # Leave the group
@@ -255,15 +265,15 @@ class HospitalConsumer(AsyncWebsocketConsumer):
             self.room_group_name,
             self.channel_name
         )
-    
+
     async def receive(self, text_data):
         """Called when client sends a message"""
         data = json.loads(text_data)
-        
+
         # Handle different message types
         if data['type'] == 'update_capacity':
             await self.handle_capacity_update(data)
-    
+
     async def capacity_update(self, event):
         """Called when broadcasting to group"""
         # Send to WebSocket
@@ -301,6 +311,7 @@ class HospitalConsumer(AsyncWebsocketConsumer):
 ```
 
 **Flow:**
+
 1. Hospital staff opens dashboard
 2. JavaScript creates WebSocket connection
 3. Server sends initial data (beds, ICU, etc.)
@@ -313,34 +324,37 @@ class HospitalConsumer(AsyncWebsocketConsumer):
 
 ```javascript
 // Frontend JavaScript
-const ws = new WebSocket('ws://localhost:8000/ws/hospital/1/');
+const ws = new WebSocket("ws://localhost:8000/ws/hospital/1/");
 
 // 1. Connection opened
-ws.onopen = function(e) {
-    console.log('Connected to hospital dashboard');
+ws.onopen = function (e) {
+  console.log("Connected to hospital dashboard");
 };
 
 // 2. Receive messages
-ws.onmessage = function(event) {
-    const data = JSON.parse(event.data);
-    
-    if (data.type === 'capacity_update') {
-        // Update UI
-        document.getElementById('available-beds').textContent = data.data.available_beds;
-    }
-    
-    if (data.type === 'emergency_request') {
-        // Show notification
-        showNotification('New emergency request!');
-    }
+ws.onmessage = function (event) {
+  const data = JSON.parse(event.data);
+
+  if (data.type === "capacity_update") {
+    // Update UI
+    document.getElementById("available-beds").textContent =
+      data.data.available_beds;
+  }
+
+  if (data.type === "emergency_request") {
+    // Show notification
+    showNotification("New emergency request!");
+  }
 };
 
 // 3. Send message
 function updateBeds(newCount) {
-    ws.send(JSON.stringify({
-        type: 'update_capacity',
-        available_beds: newCount
-    }));
+  ws.send(
+    JSON.stringify({
+      type: "update_capacity",
+      available_beds: newCount,
+    }),
+  );
 }
 ```
 
@@ -372,6 +386,7 @@ Patient Phone               Hospital System
 ```
 
 **What happens:**
+
 1. Patient requests emergency help
 2. Hospital assigns ambulance
 3. Patient gets tracking link
@@ -392,11 +407,11 @@ def respond_to_emergency(request):
     emergency = EmergencyRequest.objects.get(id=123)
     emergency.status = 'accepted'
     emergency.save()
-    
+
     # Broadcast to patient's WebSocket
     from channels.layers import get_channel_layer
     from asgiref.sync import async_to_sync
-    
+
     channel_layer = get_channel_layer()
     async_to_sync(channel_layer.group_send)(
         f'emergency_request_{emergency.id}',
@@ -413,6 +428,7 @@ def respond_to_emergency(request):
 ```
 
 **Patient sees:**
+
 - ✅ Request received (instant)
 - ✅ Hospital accepted (instant)
 - ✅ Ambulance dispatched (instant)
@@ -428,6 +444,7 @@ def respond_to_emergency(request):
 ### Setup Requirements
 
 1. **Install Dependencies:**
+
 ```bash
 pip install channels
 pip install channels-redis  # For production
@@ -435,6 +452,7 @@ pip install daphne  # ASGI server
 ```
 
 2. **Run Server:**
+
 ```bash
 # Development (use daphne for WebSockets)
 daphne mediqwik.asgi:application -p 8000
@@ -451,21 +469,23 @@ Open browser console (F12) and try:
 
 ```javascript
 // 1. Connect to hospital WebSocket
-const ws = new WebSocket('ws://localhost:8000/ws/hospital/1/');
+const ws = new WebSocket("ws://localhost:8000/ws/hospital/1/");
 
 // 2. Log connection
-ws.onopen = () => console.log('✅ Connected!');
+ws.onopen = () => console.log("✅ Connected!");
 
 // 3. Log incoming messages
 ws.onmessage = (event) => {
-    console.log('📨 Received:', JSON.parse(event.data));
+  console.log("📨 Received:", JSON.parse(event.data));
 };
 
 // 4. Send a message
-ws.send(JSON.stringify({
-    type: 'update_capacity',
-    available_beds: 45
-}));
+ws.send(
+  JSON.stringify({
+    type: "update_capacity",
+    available_beds: 45,
+  }),
+);
 
 // 5. Close connection
 ws.close();
@@ -483,18 +503,18 @@ import json
 
 async def test_hospital_ws():
     uri = "ws://localhost:8000/ws/hospital/1/"
-    
+
     async with websockets.connect(uri) as websocket:
         # Receive initial message
         response = await websocket.recv()
         print(f"Received: {response}")
-        
+
         # Send update
         await websocket.send(json.dumps({
             "type": "update_capacity",
             "available_beds": 50
         }))
-        
+
         # Receive confirmation
         response = await websocket.recv()
         print(f"Received: {response}")
@@ -507,13 +527,13 @@ asyncio.run(test_hospital_ws())
 
 ## 🎓 Key Concepts Summary
 
-| Concept | Simple Explanation |
-|---------|-------------------|
-| **Consumer** | Like a Django view, but for WebSockets |
-| **Group** | Collection of connected clients (for broadcasting) |
-| **Channel Layer** | Message bus for communication between consumers |
-| **async/await** | Asynchronous programming (don't block) |
-| **ASGI** | Async Server Gateway Interface (like WSGI but async) |
+| Concept           | Simple Explanation                                   |
+| ----------------- | ---------------------------------------------------- |
+| **Consumer**      | Like a Django view, but for WebSockets               |
+| **Group**         | Collection of connected clients (for broadcasting)   |
+| **Channel Layer** | Message bus for communication between consumers      |
+| **async/await**   | Asynchronous programming (don't block)               |
+| **ASGI**          | Async Server Gateway Interface (like WSGI but async) |
 
 ---
 
@@ -550,6 +570,7 @@ asyncio.run(test_hospital_ws())
 You have **3 consumers** in your project:
 
 ### 1. **HospitalConsumer** (`ws/hospital/<id>/`)
+
 - **Who uses:** Hospital staff
 - **Purpose:** Real-time dashboard updates
 - **Actions:**
@@ -559,6 +580,7 @@ You have **3 consumers** in your project:
   - Ventilator updates
 
 ### 2. **AmbulanceConsumer** (`ws/ambulance/<tracking_link>/`)
+
 - **Who uses:** Patients, family, hospital
 - **Purpose:** Track ambulance in real-time
 - **Actions:**
@@ -567,6 +589,7 @@ You have **3 consumers** in your project:
   - ETA updates
 
 ### 3. **EmergencyRequestConsumer** (`ws/emergency/<request_id>/`)
+
 - **Who uses** Patients who made emergency request
 - **Purpose:** Track emergency request status
 - **Actions:**
@@ -591,28 +614,37 @@ You have **3 consumers** in your project:
 ## 🐛 Common Issues
 
 ### Issue 1: Connection Fails
+
 ```
 ❌ WebSocket connection failed
 ```
+
 **Solution:**
+
 - Check if Daphne/ASGI server is running
 - Verify URL is correct (ws:// not http://)
 - Check authentication/permissions
 
 ### Issue 2: Messages Not Broadcasting
+
 ```
 ❌ Only sender receives update
 ```
+
 **Solution:**
+
 - Ensure using channel_layer.group_send()
 - Check Redis is running (for production)
 - Verify all clients are in the same group
 
 ### Issue 3: Database Errors
+
 ```
 ❌ SynchronousOnlyOperation
 ```
+
 **Solution:**
+
 - Use @database_sync_to_async decorator
 - Don't call ORM directly in async functions
 

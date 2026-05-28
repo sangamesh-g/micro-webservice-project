@@ -9,6 +9,7 @@ This authentication service implements enterprise-grade JWT authentication with 
 ## ✨ Features Implemented
 
 ### 1. **Custom Claims in JWT Tokens**
+
 - ✅ `user_id` - Unique user identifier (UUID)
 - ✅ `username` - User's username
 - ✅ `email` - User's email address
@@ -19,24 +20,28 @@ This authentication service implements enterprise-grade JWT authentication with 
 - ✅ `iat` - Issued at timestamp
 
 ### 2. **Blacklist System**
+
 - ✅ Access token blacklist checking (immediate revocation)
 - ✅ Refresh token blacklist checking (prevents token refresh)
 - ✅ Automatic blacklist check on every request
 - ✅ Database-backed persistent blacklist
 
 ### 3. **Token Rotation**
+
 - ✅ One-time use refresh tokens
 - ✅ Automatic rotation tracking
 - ✅ Prevention of refresh token reuse
 - ✅ Detection of replay attacks
 
 ### 4. **Claim Validation**
+
 - ✅ Username consistency check
 - ✅ Email consistency check
 - ✅ User active status validation
 - ✅ Fresh claims on every refresh
 
 ### 5. **Security Measures**
+
 - ✅ RS256 asymmetric encryption
 - ✅ Private/Public key infrastructure
 - ✅ Token expiration (15 min access, 7 day refresh)
@@ -124,6 +129,7 @@ This authentication service implements enterprise-grade JWT authentication with 
 ## 🔧 Implementation Files
 
 ### 1. **Custom Token Serializer**
+
 **File**: `apps/users/serializers/custom_token.py`
 
 ```python
@@ -135,9 +141,11 @@ get_tokens_for_user(user)
 **Purpose**: Adds username, email, full_name to JWT payload
 
 ### 2. **Token Service**
+
 **File**: `apps/users/services/token_service.py`
 
 **Methods**:
+
 - `issue_tokens(user)` - Create initial tokens at login/register
 - `refresh_tokens(refresh_str)` - Rotate tokens with one-time use
 - `logout(refresh, access)` - Revoke both tokens
@@ -145,6 +153,7 @@ get_tokens_for_user(user)
 - `blacklist_token(token_str)` - Admin blacklist
 
 **Key Logic**:
+
 ```python
 # ✅ Validates user is active
 # ✅ Checks blacklist on refresh
@@ -154,11 +163,13 @@ get_tokens_for_user(user)
 ```
 
 ### 3. **Custom Authentication**
+
 **File**: `common/authentication/jwt.py`
 
 **Class**: `CustomJWTAuthentication`
 
 **Automatic Checks on Every Request**:
+
 1. Token signature valid (RS256)
 2. Token not expired
 3. Token JTI not blacklisted ✨
@@ -167,10 +178,12 @@ get_tokens_for_user(user)
 6. Email in token = current email ✨
 
 **Utilities**:
+
 - `decode_token(token)` - Extract all claims
 - `is_token_blacklisted(jti)` - Check blacklist status
 
 ### 4. **Settings Configuration**
+
 **File**: `auth_service/settings/base.py`
 
 ```python
@@ -195,6 +208,7 @@ REST_FRAMEWORK = {
 ## 🧪 Testing Guide
 
 ### Test 1: Login and Get Tokens
+
 ```bash
 # POST /api/users/login/
 curl -X POST http://localhost:8000/api/users/login/ \
@@ -221,6 +235,7 @@ curl -X POST http://localhost:8000/api/users/login/ \
 ```
 
 ### Test 2: Decode Token and Verify Claims
+
 ```python
 from common.authentication.jwt import decode_token
 
@@ -242,6 +257,7 @@ print(claims)
 ```
 
 ### Test 3: Access Protected Endpoint
+
 ```bash
 # GET /api/users/test/
 curl -X GET http://localhost:8000/api/users/test/ \
@@ -260,6 +276,7 @@ curl -X GET http://localhost:8000/api/users/test/ \
 ```
 
 ### Test 4: Refresh Tokens
+
 ```bash
 # POST /api/users/refresh/
 curl -X POST http://localhost:8000/api/users/refresh/ \
@@ -278,6 +295,7 @@ curl -X POST http://localhost:8000/api/users/refresh/ \
 ```
 
 ### Test 5: Logout (Blacklist Tokens)
+
 ```bash
 # POST /api/users/logout/
 curl -X POST http://localhost:8000/api/users/logout/ \
@@ -297,6 +315,7 @@ curl -X POST http://localhost:8000/api/users/logout/ \
 ```
 
 ### Test 6: Verify Blacklist Works
+
 ```bash
 # Try using the blacklisted access token
 curl -X GET http://localhost:8000/api/users/test/ \
@@ -313,14 +332,17 @@ curl -X GET http://localhost:8000/api/users/test/ \
 ## 🛡️ Security Features Explained
 
 ### 1. **Access Token Blacklist**
+
 **Problem**: JWTs are stateless - once issued, they're valid until expiration
 
-**Solution**: 
+**Solution**:
+
 - Every request checks if token's `jti` is in blacklist
 - Logout immediately blacklists access token
 - Provides instant revocation capability
 
 **Implementation**:
+
 ```python
 # In CustomJWTAuthentication.authenticate()
 if BlacklistedToken.objects.filter(jti=jti).exists():
@@ -328,14 +350,17 @@ if BlacklistedToken.objects.filter(jti=jti).exists():
 ```
 
 ### 2. **Refresh Token Rotation**
+
 **Problem**: Stolen refresh tokens can generate infinite access tokens
 
 **Solution**:
+
 - Each refresh token can only be used ONCE
 - After use, it's marked inactive
 - Reuse attempts are detected as replay attacks
 
 **Implementation**:
+
 ```python
 # In TokenService.refresh_tokens()
 if not RefreshTokenRecord.objects.filter(jti=jti, is_active=True).exists():
@@ -343,14 +368,17 @@ if not RefreshTokenRecord.objects.filter(jti=jti, is_active=True).exists():
 ```
 
 ### 3. **Claim Validation**
+
 **Problem**: User data might change after token issue (username/email update)
 
 **Solution**:
+
 - On every request, verify token claims match database
 - Forces re-login if critical data changed
 - Prevents stale token usage
 
 **Implementation**:
+
 ```python
 # In CustomJWTAuthentication.get_user()
 if user.username != validated_token['username']:
@@ -358,14 +386,17 @@ if user.username != validated_token['username']:
 ```
 
 ### 4. **Fresh Claims on Refresh**
+
 **Problem**: Refresh might carry outdated user information
 
 **Solution**:
+
 - Always fetch latest user data from database
 - Regenerate claims from fresh data
 - New tokens have current information
 
 **Implementation**:
+
 ```python
 # In TokenService.refresh_tokens()
 user = User.objects.get(id=user_id)  # Fresh from DB
@@ -377,6 +408,7 @@ tokens = get_tokens_for_user(user)   # New claims
 ## 📊 Database Schema
 
 ### BlacklistedToken Model
+
 ```python
 {
     'id': UUID,
@@ -386,6 +418,7 @@ tokens = get_tokens_for_user(user)   # New claims
 ```
 
 ### RefreshTokenRecord Model
+
 ```python
 {
     'jti': str (unique),       # Refresh token's JTI
@@ -415,21 +448,22 @@ tokens = get_tokens_for_user(user)   # New claims
 
 ## 🔑 Key Differences from Basic JWT
 
-| Feature | Basic JWT | This Implementation |
-|---------|-----------|---------------------|
-| Claims | user_id only | username, email, full_name, is_staff |
-| Blacklist | ❌ None | ✅ Both access & refresh |
-| Refresh reuse | ✅ Unlimited | ❌ One-time only |
-| Claim validation | ❌ No check | ✅ Validates on every request |
-| Logout | ❌ Client-side only | ✅ Server-side revocation |
-| User changes | ❌ Stale tokens work | ✅ Forces re-login |
-| Security | Basic | Enterprise-grade |
+| Feature          | Basic JWT            | This Implementation                  |
+| ---------------- | -------------------- | ------------------------------------ |
+| Claims           | user_id only         | username, email, full_name, is_staff |
+| Blacklist        | ❌ None              | ✅ Both access & refresh             |
+| Refresh reuse    | ✅ Unlimited         | ❌ One-time only                     |
+| Claim validation | ❌ No check          | ✅ Validates on every request        |
+| Logout           | ❌ Client-side only  | ✅ Server-side revocation            |
+| User changes     | ❌ Stale tokens work | ✅ Forces re-login                   |
+| Security         | Basic                | Enterprise-grade                     |
 
 ---
 
 ## 🎯 Usage Examples
 
 ### In Django Views
+
 ```python
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
@@ -437,17 +471,17 @@ from common.authentication.jwt import decode_token
 
 class MyProtectedView(APIView):
     permission_classes = [IsAuthenticated]
-    
+
     def get(self, request):
         # Access user directly
         username = request.user.username
         email = request.user.email
-        
+
         # Or decode token for additional info
         auth_header = request.META.get('HTTP_AUTHORIZATION', '')
         token = auth_header.split(' ')[1]
         claims = decode_token(token)
-        
+
         return Response({
             'username': claims['username'],
             'full_name': claims['full_name']
@@ -455,6 +489,7 @@ class MyProtectedView(APIView):
 ```
 
 ### Manual Token Validation
+
 ```python
 from apps.users.services.token_service import TokenService
 
@@ -466,6 +501,7 @@ except TokenError as e:
 ```
 
 ### Admin Operations
+
 ```python
 # Manually blacklist a token
 TokenService.blacklist_token(suspicious_token)
@@ -491,19 +527,23 @@ if is_token_blacklisted(token_jti):
 ## 🐛 Troubleshooting
 
 ### "Token has been revoked"
+
 - Token was blacklisted (logout or manual blacklist)
 - Solution: Get new tokens via login
 
 ### "Token claims are outdated"
+
 - User's username or email changed since token issue
 - Solution: Login again with new credentials
 
 ### "Refresh token already used"
+
 - Trying to reuse a refresh token
 - Possible replay attack detected
 - Solution: Login again
 
 ### "User account is disabled"
+
 - User's `is_active` flag is False
 - Solution: Contact admin to reactivate account
 

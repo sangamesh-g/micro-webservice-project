@@ -1,6 +1,7 @@
 # API Endpoints Reference - JWT Authentication
 
 ## Base URL
+
 ```
 http://localhost:8000/api/users/
 ```
@@ -10,9 +11,11 @@ http://localhost:8000/api/users/
 ## 🔐 Authentication Endpoints
 
 ### 1. Register
+
 **POST** `/api/users/register/`
 
 **Request Body:**
+
 ```json
 {
   "email": "user@example.com",
@@ -23,6 +26,7 @@ http://localhost:8000/api/users/
 ```
 
 **Response (201):**
+
 ```json
 {
   "message": "Registration successful",
@@ -40,6 +44,7 @@ http://localhost:8000/api/users/
 ```
 
 **Custom Claims in Token:**
+
 - ✅ `username`: "johndoe"
 - ✅ `email`: "user@example.com"
 - ✅ `full_name`: "John Doe"
@@ -48,9 +53,11 @@ http://localhost:8000/api/users/
 ---
 
 ### 2. Login
+
 **POST** `/api/users/login/`
 
 **Request Body:**
+
 ```json
 {
   "email": "user@example.com",
@@ -59,6 +66,7 @@ http://localhost:8000/api/users/
 ```
 
 **Response (200):**
+
 ```json
 {
   "message": "Login successful",
@@ -76,6 +84,7 @@ http://localhost:8000/api/users/
 ```
 
 **Error (401):**
+
 ```json
 {
   "detail": "Invalid credentials"
@@ -85,9 +94,11 @@ http://localhost:8000/api/users/
 ---
 
 ### 3. Refresh Token
+
 **POST** `/api/users/refresh/`
 
 **Request Body:**
+
 ```json
 {
   "refresh": "eyJ0eXAiOiJKV1QiLCJhbGc..."
@@ -95,6 +106,7 @@ http://localhost:8000/api/users/
 ```
 
 **Response (200):**
+
 ```json
 {
   "access": "eyJ0eXAiOiJKV1QiLCJhbGc...",
@@ -103,12 +115,14 @@ http://localhost:8000/api/users/
 ```
 
 **Important Notes:**
+
 - ✅ Old refresh token becomes **INVALID** (one-time use)
 - ✅ New tokens contain **fresh claims** from database
 - ✅ Username/email changes are reflected in new tokens
 - ❌ Reusing old refresh token = **Error**
 
 **Errors:**
+
 ```json
 // If token already used
 {
@@ -129,14 +143,17 @@ http://localhost:8000/api/users/
 ---
 
 ### 4. Logout
+
 **POST** `/api/users/logout/`
 
 **Headers:**
+
 ```
 Authorization: Bearer {access_token}
 ```
 
 **Request Body:**
+
 ```json
 {
   "refresh": "eyJ0eXAiOiJKV1QiLCJhbGc..."
@@ -144,6 +161,7 @@ Authorization: Bearer {access_token}
 ```
 
 **Response (200):**
+
 ```json
 {
   "message": "Logout successful - all tokens revoked"
@@ -151,26 +169,31 @@ Authorization: Bearer {access_token}
 ```
 
 **What Happens:**
+
 1. ✅ Refresh token blacklisted
 2. ✅ Access token blacklisted (immediate revocation)
 3. ✅ Refresh token marked inactive in rotation table
 4. ❌ Both tokens become permanently invalid
 
 **After Logout:**
+
 - Any request with these tokens → `401 Token has been revoked`
 - Must login again to get new tokens
 
 ---
 
 ### 5. Protected Endpoint (Test)
+
 **GET** `/api/users/test/`
 
 **Headers:**
+
 ```
 Authorization: Bearer {access_token}
 ```
 
 **Response (200):**
+
 ```json
 {
   "message": "Access granted! Token is valid and not blacklisted.",
@@ -184,6 +207,7 @@ Authorization: Bearer {access_token}
 ```
 
 **Error (401):**
+
 ```json
 // If token blacklisted
 {
@@ -211,6 +235,7 @@ Authorization: Bearer {access_token}
 ## 🔄 Complete Authentication Flow
 
 ### Initial Login
+
 ```bash
 # 1. Login
 curl -X POST http://localhost:8000/api/users/login/ \
@@ -226,6 +251,7 @@ REFRESH_TOKEN="eyJ0eXAi..."
 ```
 
 ### Using Access Token
+
 ```bash
 # 2. Access protected endpoint
 curl -X GET http://localhost:8000/api/users/test/ \
@@ -233,6 +259,7 @@ curl -X GET http://localhost:8000/api/users/test/ \
 ```
 
 ### Refreshing Tokens
+
 ```bash
 # 3. When access token expires (after 15 minutes)
 curl -X POST http://localhost:8000/api/users/refresh/ \
@@ -249,6 +276,7 @@ NEW_REFRESH_TOKEN="eyJ0eXAi..."
 ```
 
 ### Logging Out
+
 ```bash
 # 4. Logout and blacklist all tokens
 curl -X POST http://localhost:8000/api/users/logout/ \
@@ -266,6 +294,7 @@ curl -X POST http://localhost:8000/api/users/logout/ \
 ## 🧪 Testing Scenarios
 
 ### Scenario 1: Normal Flow
+
 ```bash
 # Login → Get tokens
 # Use access token → Success
@@ -275,6 +304,7 @@ curl -X POST http://localhost:8000/api/users/logout/ \
 ```
 
 ### Scenario 2: Token Reuse Prevention
+
 ```bash
 # Login → Get tokens
 # Refresh tokens → Get new tokens
@@ -283,6 +313,7 @@ curl -X POST http://localhost:8000/api/users/logout/ \
 ```
 
 ### Scenario 3: Blacklist Verification
+
 ```bash
 # Login → Get tokens
 # Logout → Blacklist tokens
@@ -292,6 +323,7 @@ curl -X POST http://localhost:8000/api/users/logout/ \
 ```
 
 ### Scenario 4: Claim Validation
+
 ```bash
 # Login → Get tokens (with username "john")
 # Admin changes username to "john_doe" in database
@@ -300,6 +332,7 @@ curl -X POST http://localhost:8000/api/users/logout/ \
 ```
 
 ### Scenario 5: Inactive User
+
 ```bash
 # Login → Get tokens
 # Admin sets user.is_active = False
@@ -312,32 +345,34 @@ curl -X POST http://localhost:8000/api/users/logout/ \
 ## 🔍 Token Structure
 
 ### Decoded Access Token
+
 ```json
 {
   "token_type": "access",
-  "exp": 1737748800,           // Expires in 15 minutes
-  "iat": 1737747900,            // Issued at timestamp
-  "jti": "abc123def456",        // Unique token ID
+  "exp": 1737748800, // Expires in 15 minutes
+  "iat": 1737747900, // Issued at timestamp
+  "jti": "abc123def456", // Unique token ID
   "user_id": "550e8400-e29b-41d4-a716-446655440000",
-  "username": "johndoe",        // ✅ Custom claim
-  "email": "user@example.com",  // ✅ Custom claim
-  "full_name": "John Doe",      // ✅ Custom claim
-  "is_staff": false             // ✅ Custom claim
+  "username": "johndoe", // ✅ Custom claim
+  "email": "user@example.com", // ✅ Custom claim
+  "full_name": "John Doe", // ✅ Custom claim
+  "is_staff": false // ✅ Custom claim
 }
 ```
 
 ### Decoded Refresh Token
+
 ```json
 {
   "token_type": "refresh",
-  "exp": 1738352700,           // Expires in 7 days
+  "exp": 1738352700, // Expires in 7 days
   "iat": 1737747900,
   "jti": "xyz789ghi012",
   "user_id": "550e8400-e29b-41d4-a716-446655440000",
-  "username": "johndoe",        // ✅ Custom claim
-  "email": "user@example.com",  // ✅ Custom claim
-  "full_name": "John Doe",      // ✅ Custom claim
-  "is_staff": false             // ✅ Custom claim
+  "username": "johndoe", // ✅ Custom claim
+  "email": "user@example.com", // ✅ Custom claim
+  "full_name": "John Doe", // ✅ Custom claim
+  "is_staff": false // ✅ Custom claim
 }
 ```
 
@@ -346,6 +381,7 @@ curl -X POST http://localhost:8000/api/users/logout/ \
 ## ⚡ Quick Tips
 
 ### Store Tokens Securely
+
 ```javascript
 // ✅ GOOD: HttpOnly cookie (server-side)
 // ✅ GOOD: Secure localStorage with XSS protection
@@ -354,12 +390,13 @@ curl -X POST http://localhost:8000/api/users/logout/ \
 ```
 
 ### Handle Token Expiration
+
 ```javascript
 // Frontend pseudo-code
 async function apiCall() {
   try {
     return await fetch(url, {
-      headers: { 'Authorization': `Bearer ${accessToken}` }
+      headers: { Authorization: `Bearer ${accessToken}` },
     });
   } catch (error) {
     if (error.status === 401) {
@@ -367,7 +404,7 @@ async function apiCall() {
       const newTokens = await refresh(refreshToken);
       // Retry with new access token
       return await fetch(url, {
-        headers: { 'Authorization': `Bearer ${newTokens.access}` }
+        headers: { Authorization: `Bearer ${newTokens.access}` },
       });
     }
   }
@@ -375,12 +412,14 @@ async function apiCall() {
 ```
 
 ### Automatic Token Refresh
+
 ```javascript
 // Check expiration before request
 const tokenExp = decodeToken(accessToken).exp;
 const now = Date.now() / 1000;
 
-if (tokenExp - now < 60) { // Less than 1 minute left
+if (tokenExp - now < 60) {
+  // Less than 1 minute left
   const newTokens = await refresh(refreshToken);
   // Update stored tokens
   accessToken = newTokens.access;
@@ -392,77 +431,78 @@ if (tokenExp - now < 60) { // Less than 1 minute left
 
 ## 🚨 Common Errors
 
-| Error | Cause | Solution |
-|-------|-------|----------|
-| `Token has expired` | Access token > 15 min old | Use refresh token |
-| `Token has been revoked` | Token was blacklisted | Login again |
+| Error                        | Cause                     | Solution                     |
+| ---------------------------- | ------------------------- | ---------------------------- |
+| `Token has expired`          | Access token > 15 min old | Use refresh token            |
+| `Token has been revoked`     | Token was blacklisted     | Login again                  |
 | `Refresh token already used` | Reusing old refresh token | Use the latest refresh token |
-| `Token claims are outdated` | Username/email changed | Login again |
-| `User account is disabled` | User inactive | Contact admin |
-| `Invalid credentials` | Wrong email/password | Check credentials |
+| `Token claims are outdated`  | Username/email changed    | Login again                  |
+| `User account is disabled`   | User inactive             | Contact admin                |
+| `Invalid credentials`        | Wrong email/password      | Check credentials            |
 
 ---
 
 ## 📱 Client Implementation Example
 
 ### JavaScript/React
+
 ```javascript
 // auth.js
 class AuthService {
   async login(email, password) {
-    const response = await fetch('/api/users/login/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
+    const response = await fetch("/api/users/login/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
     });
-    
+
     const data = await response.json();
-    
+
     // Store tokens securely
-    localStorage.setItem('accessToken', data.tokens.access);
-    localStorage.setItem('refreshToken', data.tokens.refresh);
-    
+    localStorage.setItem("accessToken", data.tokens.access);
+    localStorage.setItem("refreshToken", data.tokens.refresh);
+
     return data;
   }
-  
+
   async refresh() {
-    const refreshToken = localStorage.getItem('refreshToken');
-    
-    const response = await fetch('/api/users/refresh/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refresh: refreshToken })
+    const refreshToken = localStorage.getItem("refreshToken");
+
+    const response = await fetch("/api/users/refresh/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh: refreshToken }),
     });
-    
+
     const data = await response.json();
-    
+
     // Update tokens
-    localStorage.setItem('accessToken', data.access);
-    localStorage.setItem('refreshToken', data.refresh);
-    
+    localStorage.setItem("accessToken", data.access);
+    localStorage.setItem("refreshToken", data.refresh);
+
     return data;
   }
-  
+
   async logout() {
-    const accessToken = localStorage.getItem('accessToken');
-    const refreshToken = localStorage.getItem('refreshToken');
-    
-    await fetch('/api/users/logout/', {
-      method: 'POST',
+    const accessToken = localStorage.getItem("accessToken");
+    const refreshToken = localStorage.getItem("refreshToken");
+
+    await fetch("/api/users/logout/", {
+      method: "POST",
       headers: {
-        'Authorization': `Bearer ${accessToken}`,
-        'Content-Type': 'application/json'
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
       },
-      body: JSON.stringify({ refresh: refreshToken })
+      body: JSON.stringify({ refresh: refreshToken }),
     });
-    
+
     // Clear local storage
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
   }
-  
+
   getAccessToken() {
-    return localStorage.getItem('accessToken');
+    return localStorage.getItem("accessToken");
   }
 }
 

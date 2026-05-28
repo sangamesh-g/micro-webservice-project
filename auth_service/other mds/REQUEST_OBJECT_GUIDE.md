@@ -9,12 +9,14 @@ Think of it like a delivery package - it contains the sender's info, what they'r
 ## What Does It Store?
 
 ### 1. Request Data
+
 ```python
 request.data          # Body data (JSON, form data)
 request.query_params  # URL parameters (?name=value)
 ```
 
 **Example:**
+
 ```
 POST /api/auth/login/
 Body: {"email": "user@test.com", "password": "pass123"}
@@ -23,12 +25,14 @@ request.data = {"email": "user@test.com", "password": "pass123"}
 ```
 
 ### 2. Headers
+
 ```python
 request.headers       # All HTTP headers
 request.META          # Server/request metadata (includes headers)
 ```
 
 **Example:**
+
 ```
 Authorization: Bearer abc123
 Content-Type: application/json
@@ -38,12 +42,14 @@ request.META['HTTP_AUTHORIZATION'] = 'Bearer abc123'
 ```
 
 ### 3. User Information
+
 ```python
 request.user          # Authenticated user object (after authentication)
 request.auth          # Token payload (for JWT: decoded token data)
 ```
 
 **Example:**
+
 ```python
 # After JWT authentication
 request.user          # User instance (email, id, username, etc.)
@@ -51,6 +57,7 @@ request.auth          # {'user_id': '123', 'jti': 'abc', 'exp': 1234567890}
 ```
 
 ### 4. Request Details
+
 ```python
 request.method        # GET, POST, PUT, DELETE, etc.
 request.path          # /api/auth/login/
@@ -58,6 +65,7 @@ request.get_host()    # localhost:8000 or example.com
 ```
 
 ### 5. Client Information
+
 ```python
 request.META['REMOTE_ADDR']        # Client IP address
 request.META['HTTP_USER_AGENT']    # Browser/app info
@@ -67,6 +75,7 @@ request.META['HTTP_REFERER']       # Previous page URL
 ## Common Use Cases
 
 ### Getting Client IP
+
 ```python
 def get_client_ip(request):
     # Check if behind proxy
@@ -77,6 +86,7 @@ def get_client_ip(request):
 ```
 
 ### Getting Request Body Data
+
 ```python
 def post(self, request):
     email = request.data.get('email')
@@ -85,6 +95,7 @@ def post(self, request):
 ```
 
 ### Getting Authenticated User
+
 ```python
 def get(self, request):
     user = request.user  # Current logged-in user
@@ -92,6 +103,7 @@ def get(self, request):
 ```
 
 ### Getting Token Data
+
 ```python
 def post(self, request):
     # Access JWT token claims
@@ -100,6 +112,7 @@ def post(self, request):
 ```
 
 ### Getting Headers
+
 ```python
 def post(self, request):
     auth_header = request.headers.get('Authorization')
@@ -109,12 +122,14 @@ def post(self, request):
 ## How Authentication Populates `request.user` and `request.auth`
 
 **Before authentication:**
+
 ```python
 request.user = AnonymousUser()  # Not logged in
 request.auth = None
 ```
 
 **After JWT authentication:**
+
 ```python
 # Our CustomJWTAuthentication runs automatically
 # It decodes the JWT token and sets:
@@ -139,17 +154,18 @@ Middleware runs **before** your view and can modify the request object:
 class CustomMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
-    
+
     def __call__(self, request):
         # Add custom data to request
         request.custom_data = "something"
         request.processing_time = time.time()
-        
+
         response = self.get_response(request)
         return response
 ```
 
 **What middleware can add:**
+
 - `request.session` - Django session data (see below)
 - `request.user` - Set by AuthenticationMiddleware
 - Custom attributes - Any data middleware wants to attach
@@ -223,6 +239,7 @@ Our JWT Session (UserSession model):
 ### Does Request Store Session ID?
 
 **For Django Sessions: YES**
+
 ```python
 # If SessionMiddleware is enabled
 request.session.session_key  # Returns: 'abc123xyz...'
@@ -235,6 +252,7 @@ request.COOKIES.get('sessionid')  # Same session ID from cookie
 ```
 
 **For Our JWT Sessions: NO**
+
 ```python
 # JWT tokens are stateless - no session ID in request
 request.auth  # Contains token payload, including 'jti'
@@ -272,6 +290,7 @@ def my_view(request):
 ## How to Modify Request
 
 ### Adding Custom Attributes
+
 ```python
 # In middleware or view
 request.custom_session_id = some_session_id
@@ -283,6 +302,7 @@ def another_function(request):
 ```
 
 ### You CANNOT Modify (Read-Only)
+
 ```python
 # These are set by Django/DRF
 request.method     # Can't change GET to POST
@@ -312,31 +332,31 @@ request.META       # Can read but shouldn't modify
 4. For authenticated endpoints:
    GET /api/auth/sessions/
    Headers: Authorization: Bearer <token>
-   
+
    → CustomJWTAuthentication decodes token
    → Sets request.user = User instance
    → Sets request.auth = token payload
-   
+
    def get(self, request):
        user = request.user  # Already authenticated!
 ```
 
 ## Quick Reference
 
-| What You Need | How to Get It |
-|---------------|---------------|
-| POST/PUT data | `request.data.get('field')` |
-| URL parameters | `request.query_params.get('param')` |
-| Current user | `request.user` |
-| Token data | `request.auth` |
-| Client IP | `request.META['REMOTE_ADDR']` |
-| HTTP method | `request.method` |
-| Headers | `request.headers['Header-Name']` |
-| User agent | `request.META['HTTP_USER_AGENT']` |
-| Request path | `request.path` |
+| What You Need  | How to Get It                             |
+| -------------- | ----------------------------------------- |
+| POST/PUT data  | `request.data.get('field')`               |
+| URL parameters | `request.query_params.get('param')`       |
+| Current user   | `request.user`                            |
+| Token data     | `request.auth`                            |
+| Client IP      | `request.META['REMOTE_ADDR']`             |
+| HTTP method    | `request.method`                          |
+| Headers        | `request.headers['Header-Name']`          |
+| User agent     | `request.META['HTTP_USER_AGENT']`         |
+| Request path   | `request.path`                            |
 | Django session | `request.session` (if middleware enabled) |
-| Session ID | `request.session.session_key` |
-| Cookies | `request.COOKIES.get('name')` |
+| Session ID     | `request.session.session_key`             |
+| Cookies        | `request.COOKIES.get('name')`             |
 
 ## Django Session Example (If Enabled)
 
@@ -346,11 +366,11 @@ def cart_view(request):
     # Store data in session
     request.session['cart'] = [1, 2, 3]
     request.session['user_name'] = 'John'
-    
+
     # Session ID (stored in cookie)
     session_id = request.session.session_key
     # Returns: 'abc123xyz...' (sent as sessionid cookie)
-    
+
     # Django knows returning user by:
     # 1. Client sends: Cookie: sessionid=abc123xyz
     # 2. SessionMiddleware loads session from DB
@@ -358,6 +378,7 @@ def cart_view(request):
 ```
 
 **Why We Don't Use Django Sessions:**
+
 - We use JWT (stateless tokens)
 - No server-side session storage needed
 - Each request is independent
@@ -380,10 +401,10 @@ def login(self, request):
     # Get login credentials
     email = request.data.get('email')
     device_info = request.data.get('device_info')
-    
+
     # Get client IP for session tracking
     ip = get_client_ip(request)
-    
+
     # Create session with request info
     session = create_user_session(
         user=user,
@@ -396,7 +417,7 @@ def login(self, request):
 def create_user_session(user, refresh_token_jti, device_info, request):
     # Extract IP from request
     ip_address = get_client_ip(request) if request else None
-    
+
     # Could also extract:
     user_agent = request.META.get('HTTP_USER_AGENT') if request else None
 ```

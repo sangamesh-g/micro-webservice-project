@@ -62,6 +62,7 @@ REST_FRAMEWORK = {
 ```
 
 **What it does**:
+
 - Automatically catches all API exceptions
 - Converts them to standardized JSON responses
 - Logs exception details with context
@@ -73,10 +74,10 @@ When an exception is raised, the response follows this format:
 
 ```json
 {
-    "success": false,
-    "message": "Error message describing what happened",
-    "error_code": "error_code_for_frontend",
-    "status_code": 401
+  "success": false,
+  "message": "Error message describing what happened",
+  "error_code": "error_code_for_frontend",
+  "status_code": 401
 }
 ```
 
@@ -84,13 +85,13 @@ For validation errors:
 
 ```json
 {
-    "success": false,
-    "message": "Validation failed",
-    "error_code": "validation_failed",
-    "errors": {
-        "email": "Invalid email format",
-        "password": "Password too weak"
-    }
+  "success": false,
+  "message": "Validation failed",
+  "error_code": "validation_failed",
+  "errors": {
+    "email": "Invalid email format",
+    "password": "Password too weak"
+  }
 }
 ```
 
@@ -99,6 +100,7 @@ For validation errors:
 ### 1. Authentication & Token Exceptions
 
 #### InvalidTokenException
+
 **When**: Token signature is invalid or corrupted
 
 ```python
@@ -112,16 +114,18 @@ def decode_token(token):
 ```
 
 **Response**:
+
 ```json
 {
-    "success": false,
-    "message": "Invalid or malformed token",
-    "error_code": "invalid_token",
-    "status": 401
+  "success": false,
+  "message": "Invalid or malformed token",
+  "error_code": "invalid_token",
+  "status": 401
 }
 ```
 
 #### TokenExpiredException
+
 **When**: Access token or refresh token has expired
 
 ```python
@@ -132,6 +136,7 @@ if datetime.now() > token_expiry:
 ```
 
 #### TokenBlacklistedException
+
 **When**: Token has been revoked (after logout or rotation)
 
 ```python
@@ -142,6 +147,7 @@ if is_token_blacklisted(token):
 ```
 
 #### TokenNotProvidedException
+
 **When**: Endpoint requires token but none provided
 
 ```python
@@ -152,6 +158,7 @@ if not request.headers.get('Authorization'):
 ```
 
 #### TokenAlreadyUsedException
+
 **When**: Attempting to reuse a refresh token
 
 ```python
@@ -164,6 +171,7 @@ if refresh_token_already_used:
 ### 2. Credential Exceptions
 
 #### InvalidCredentialsException
+
 **When**: Login credentials are wrong
 
 ```python
@@ -174,18 +182,20 @@ if not user or not user.check_password(password):
 ```
 
 **Response**:
+
 ```json
 {
-    "success": false,
-    "message": "Invalid username or password",
-    "error_code": "invalid_credentials",
-    "status": 401
+  "success": false,
+  "message": "Invalid username or password",
+  "error_code": "invalid_credentials",
+  "status": 401
 }
 ```
 
 ### 3. Account Exceptions
 
 #### AccountDisabledException
+
 **When**: User account is disabled/suspended
 
 ```python
@@ -196,6 +206,7 @@ if not user.is_active:
 ```
 
 #### AccountNotVerifiedException
+
 **When**: User hasn't verified email yet
 
 ```python
@@ -206,6 +217,7 @@ if not user.is_verified:
 ```
 
 #### UserNotFound
+
 **When**: User ID in token doesn't exist in database
 
 ```python
@@ -220,6 +232,7 @@ except User.DoesNotExist:
 ### 4. Profile Exceptions
 
 #### ProfileNotFound
+
 **When**: User profile doesn't exist
 
 ```python
@@ -232,6 +245,7 @@ except UserProfile.DoesNotExist:
 ```
 
 #### ProfileAlreadyExists
+
 **When**: Attempting to create profile that already exists
 
 ```python
@@ -242,6 +256,7 @@ if UserProfile.objects.filter(user=user).exists():
 ```
 
 #### DuplicateUserException
+
 **When**: Email or username already registered
 
 ```python
@@ -254,6 +269,7 @@ if User.objects.filter(email=email).exists():
 ### 5. Validation Exceptions
 
 #### ValidationFailedException
+
 **Generic validation failure** - use for any validation error
 
 ```python
@@ -267,6 +283,7 @@ if not validate_data(data):
 ```
 
 #### InvalidEmailException
+
 **When**: Email format is invalid or already registered
 
 ```python
@@ -277,6 +294,7 @@ if not is_valid_email(email):
 ```
 
 #### InvalidPasswordException
+
 **When**: Password doesn't meet security requirements
 
 ```python
@@ -291,6 +309,7 @@ if not validate_password(password):
 ```
 
 #### WeakPasswordException
+
 **When**: Password is too weak
 
 ```python
@@ -301,6 +320,7 @@ if password_entropy < MIN_ENTROPY:
 ```
 
 #### PasswordMismatchException
+
 **When**: Password and confirm password don't match
 
 ```python
@@ -313,6 +333,7 @@ if password != confirm_password:
 ### 6. Permission Exceptions
 
 #### PermissionDeniedException
+
 **When**: User lacks required permissions
 
 ```python
@@ -323,6 +344,7 @@ if not user.is_admin:
 ```
 
 #### InsufficientPermissionsException
+
 **When**: User has insufficient specific permissions
 
 ```python
@@ -335,6 +357,7 @@ if not user.has_perm('profile.change_profile'):
 ### 7. Rate Limiting Exceptions
 
 #### RateLimitExceededException
+
 **When**: General rate limit exceeded
 
 ```python
@@ -345,6 +368,7 @@ if requests_this_hour > LIMIT:
 ```
 
 #### LoginAttemptExceededException
+
 **When**: Too many failed login attempts
 
 ```python
@@ -357,6 +381,7 @@ if failed_login_attempts >= MAX_ATTEMPTS:
 ### 8. External Service Exceptions
 
 #### EmailSendingException
+
 **When**: Email sending fails
 
 ```python
@@ -369,6 +394,7 @@ except Exception:
 ```
 
 #### ExternalServiceException
+
 **When**: Other external service fails
 
 ```python
@@ -383,6 +409,7 @@ except requests.RequestException:
 ### 9. Database Exceptions
 
 #### DatabaseException
+
 **When**: Database operation fails
 
 ```python
@@ -397,6 +424,7 @@ except IntegrityError:
 ### 10. Business Logic Exceptions
 
 #### InvalidStateException
+
 **When**: Operation violates business logic state
 
 ```python
@@ -409,6 +437,7 @@ if user.status != 'active':
 ```
 
 #### OperationNotAllowedException
+
 **When**: Operation is not allowed
 
 ```python
@@ -427,7 +456,7 @@ if user.is_system_user:
 ```python
 from rest_framework.views import APIView
 from common.exceptions import (
-    InvalidCredentialsException, 
+    InvalidCredentialsException,
     AccountDisabledException,
     AccountNotVerifiedException
 )
@@ -437,31 +466,31 @@ class LoginView(APIView):
     def post(self, request):
         email = request.data.get('email')
         password = request.data.get('password')
-        
+
         try:
             # Find user
             user = User.objects.get(email=email)
-            
+
             # Check if active
             if not user.is_active:
                 raise AccountDisabledException()
-            
+
             # Check if verified
             if not user.is_email_verified:
                 raise AccountNotVerifiedException()
-            
+
             # Check password
             if not user.check_password(password):
                 raise InvalidCredentialsException()
-            
+
             # Generate tokens
             tokens = generate_tokens(user)
-            
+
             return AuthResponse.login_success(
                 tokens=tokens,
                 user_data=UserSerializer(user).data
             )
-            
+
         except User.DoesNotExist:
             # Never reveal if user exists
             raise InvalidCredentialsException()
@@ -482,27 +511,27 @@ from common.responses import ProfileResponse
 
 class UserProfileView(APIView):
     permission_classes = [permissions.IsAuthenticated]
-    
+
     def put(self, request):
         try:
             profile = UserProfile.objects.get(user=request.user)
         except UserProfile.DoesNotExist:
             raise ProfileNotFound()
-        
+
         serializer = UserProfileUpdateSerializer(
-            profile, 
-            data=request.data, 
+            profile,
+            data=request.data,
             partial=True
         )
-        
+
         if not serializer.is_valid():
             raise ValidationFailedException(
                 detail="Profile update failed",
                 errors=serializer.errors
             )
-        
+
         serializer.save()
-        
+
         return ProfileResponse.profile_update_success(
             profile_data=serializer.data
         )
@@ -523,62 +552,63 @@ from common.responses import AuthResponse
 class RefreshTokenView(APIView):
     def post(self, request):
         refresh_token = request.data.get('refresh')
-        
+
         if not refresh_token:
             raise TokenNotProvidedException()
-        
+
         # Check if blacklisted
         if is_token_blacklisted(refresh_token):
             raise TokenBlacklistedException()
-        
+
         # Check if already used (rotation tracking)
         if is_refresh_token_used(refresh_token):
             raise TokenAlreadyUsedException()
-        
+
         try:
             new_tokens = refresh_tokens(refresh_token)
         except jwt.ExpiredSignatureError:
             raise TokenExpiredException()
         except jwt.InvalidSignatureError:
             raise InvalidTokenException()
-        
+
         return AuthResponse.token_refresh_success(tokens=new_tokens)
 ```
 
 ## Error Codes Reference
 
-| Error Code | Status | Meaning |
-|-----------|--------|---------|
-| `invalid_token` | 401 | Token signature invalid |
-| `token_expired` | 401 | Token has expired |
-| `token_blacklisted` | 401 | Token has been revoked |
-| `token_required` | 401 | Token not provided |
-| `refresh_token_required` | 401 | Refresh token not provided |
-| `token_already_used` | 401 | Refresh token already used (rotation) |
-| `invalid_credentials` | 401 | Wrong username/password |
-| `permission_denied` | 403 | No permission to perform action |
-| `account_disabled` | 403 | Account is disabled |
-| `account_not_verified` | 403 | Email not verified |
-| `user_not_found` | 404 | User doesn't exist |
-| `profile_not_found` | 404 | Profile doesn't exist |
-| `profile_already_exists` | 400 | Profile already exists |
-| `duplicate_user` | 400 | Email/username already registered |
-| `validation_failed` | 400 | Data validation failed |
-| `invalid_email` | 400 | Invalid email format |
-| `invalid_password` | 400 | Password requirements not met |
-| `weak_password` | 400 | Password too weak |
-| `password_mismatch` | 400 | Passwords don't match |
-| `rate_limit_exceeded` | 429 | Too many requests |
-| `login_attempts_exceeded` | 429 | Too many login attempts |
-| `email_sending_failed` | 502 | Email service unavailable |
-| `database_error` | 500 | Database operation failed |
-| `external_service_error` | 502 | External service unavailable |
-| `invalid_state` | 400 | Invalid operation state |
-| `operation_not_allowed` | 400 | Operation not allowed |
+| Error Code                | Status | Meaning                               |
+| ------------------------- | ------ | ------------------------------------- |
+| `invalid_token`           | 401    | Token signature invalid               |
+| `token_expired`           | 401    | Token has expired                     |
+| `token_blacklisted`       | 401    | Token has been revoked                |
+| `token_required`          | 401    | Token not provided                    |
+| `refresh_token_required`  | 401    | Refresh token not provided            |
+| `token_already_used`      | 401    | Refresh token already used (rotation) |
+| `invalid_credentials`     | 401    | Wrong username/password               |
+| `permission_denied`       | 403    | No permission to perform action       |
+| `account_disabled`        | 403    | Account is disabled                   |
+| `account_not_verified`    | 403    | Email not verified                    |
+| `user_not_found`          | 404    | User doesn't exist                    |
+| `profile_not_found`       | 404    | Profile doesn't exist                 |
+| `profile_already_exists`  | 400    | Profile already exists                |
+| `duplicate_user`          | 400    | Email/username already registered     |
+| `validation_failed`       | 400    | Data validation failed                |
+| `invalid_email`           | 400    | Invalid email format                  |
+| `invalid_password`        | 400    | Password requirements not met         |
+| `weak_password`           | 400    | Password too weak                     |
+| `password_mismatch`       | 400    | Passwords don't match                 |
+| `rate_limit_exceeded`     | 429    | Too many requests                     |
+| `login_attempts_exceeded` | 429    | Too many login attempts               |
+| `email_sending_failed`    | 502    | Email service unavailable             |
+| `database_error`          | 500    | Database operation failed             |
+| `external_service_error`  | 502    | External service unavailable          |
+| `invalid_state`           | 400    | Invalid operation state               |
+| `operation_not_allowed`   | 400    | Operation not allowed                 |
 
 ## Logging
 
 All exceptions are automatically logged with:
+
 - Exception type and message
 - HTTP status code
 - User who triggered the error
@@ -586,6 +616,7 @@ All exceptions are automatically logged with:
 - Full stack trace (for unexpected errors)
 
 **Log example**:
+
 ```
 WARNING common.exceptions: API Exception: InvalidTokenException - Invalid or malformed token
 extra: {
