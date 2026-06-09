@@ -8,8 +8,8 @@ app = FastAPI(
     version="1.0.0",
 )
 
-app.include_router(orders_router)
-app.include_router(products_router)
+app.include_router(orders_router, prefix="/api")
+app.include_router(products_router, prefix="/api")
 
 
 @app.get("/health")

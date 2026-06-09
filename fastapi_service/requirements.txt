@@ -1,4 +1,4 @@
 fastapi
-jose
-dotenv
+python-jose==3.5.0
+python-dotenv
 uvicorn
