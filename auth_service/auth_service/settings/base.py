@@ -100,7 +100,6 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
-    'common.middleware.service_auth.ServiceAuthenticationMiddleware',  # Service-to-service auth
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware', 
     'django.middleware.common.CommonMiddleware',
@@ -109,7 +108,6 @@ MIDDLEWARE = [
     # 'common.middleware.logging.RequestLoggingMiddleware',  # Add request logging
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'common.middleware.session_expiration.SessionExpirationMiddleware',  # Custom session expiration check
 ]
 
 """
@@ -551,3 +549,6 @@ LOGGING = {
         'level': 'WARNING',  # Only warnings and errors by default
     },
 }
+print(__name__)
+print(__package__)
+print(__file__)

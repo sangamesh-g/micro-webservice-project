@@ -1,12 +1,13 @@
 import logging
 
 from rest_framework import status
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 
 from common.responses import APIResponse
-from common.exceptions import ValidationFailedException, UserNotFound
+from common.exceptions import UserNotFound
+from common.authentication.service import ServiceTokenAuthentication
 from ..models.user import User
 from ..models.session import UserSession
 
@@ -16,8 +17,8 @@ logger = logging.getLogger("apps.users.views")
 class ServiceStatusView(APIView):
     """Service-to-service status endpoint for upstream services."""
 
-    authentication_classes = []
-    permission_classes = [AllowAny]
+    authentication_classes = [ServiceTokenAuthentication]
+    permission_classes = [IsAuthenticated]
 
     @extend_schema(
         operation_id="service_status",
@@ -26,28 +27,22 @@ class ServiceStatusView(APIView):
         responses={200: {"type": "object"}, 403: {"type": "object"}},
     )
     def get(self, request):
-        self._ensure_service_request(request)
+        service_name = request.auth.get("service_name") if isinstance(request.auth, dict) else None
         return APIResponse.success(
             message="Auth service is available",
             data={
                 "service": "auth_service",
-                "authenticated_service": request.service_name,
+                "authenticated_service": service_name,
                 "status": "available",
             },
         )
-
-    def _ensure_service_request(self, request):
-        if not getattr(request, "is_service_request", False):
-            raise ValidationFailedException(
-                detail="This endpoint is only available for authenticated service-to-service requests."
-            )
 
 
 class ServiceCapabilitiesView(APIView):
     """Lists service-oriented capabilities exposed by auth_service."""
 
-    authentication_classes = []
-    permission_classes = [AllowAny]
+    authentication_classes = [ServiceTokenAuthentication]
+    permission_classes = [IsAuthenticated]
 
     @extend_schema(
         operation_id="service_capabilities",
@@ -56,12 +51,12 @@ class ServiceCapabilitiesView(APIView):
         responses={200: {"type": "object"}, 403: {"type": "object"}},
     )
     def get(self, request):
-        self._ensure_service_request(request)
+        service_name = request.auth.get("service_name") if isinstance(request.auth, dict) else None
         return APIResponse.success(
             message="Service capabilities fetched",
             data={
                 "service": "auth_service",
-                "authenticated_service": request.service_name,
+                "authenticated_service": service_name,
                 "capabilities": [
                     "jwt_validation",
                     "profile_lookup",
@@ -77,18 +72,12 @@ class ServiceCapabilitiesView(APIView):
             },
         )
 
-    def _ensure_service_request(self, request):
-        if not getattr(request, "is_service_request", False):
-            raise ValidationFailedException(
-                detail="This endpoint is only available for authenticated service-to-service requests."
-            )
-
 
 class ServiceUserSummaryView(APIView):
     """Returns user summary data useful for other internal services."""
 
-    authentication_classes = []
-    permission_classes = [AllowAny]
+    authentication_classes = [ServiceTokenAuthentication]
+    permission_classes = [IsAuthenticated]
 
     @extend_schema(
         operation_id="service_user_summary",
@@ -105,7 +94,7 @@ class ServiceUserSummaryView(APIView):
         responses={200: {"type": "object"}, 404: {"type": "object"}},
     )
     def get(self, request, user_id):
-        self._ensure_service_request(request)
+        service_name = request.auth.get("service_name") if isinstance(request.auth, dict) else None
         try:
             user = User.objects.get(id=user_id)
         except User.DoesNotExist:
@@ -116,7 +105,7 @@ class ServiceUserSummaryView(APIView):
 
         logger.info(
             "Service user summary returned | requested_by=%s | user_id=%s",
-            request.service_name,
+            service_name,
             user.id,
         )
         return APIResponse.success(
@@ -138,13 +127,7 @@ class ServiceUserSummaryView(APIView):
                     "profile_visibility": profile.profile_visibility if profile else None,
                 },
                 "sessions": {"active_count": active_sessions},
-                "requested_by_service": request.service_name,
+                "requested_by_service": service_name,
             },
             status_code=status.HTTP_200_OK,
         )
-
-    def _ensure_service_request(self, request):
-        if not getattr(request, "is_service_request", False):
-            raise ValidationFailedException(
-                detail="This endpoint is only available for authenticated service-to-service requests."
-            )
